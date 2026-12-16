@@ -1,0 +1,25 @@
+# AGENTS.md
+
+Read HANDOFF.md at the start of a session. Update it at the end.
+
+## Source of truth
+
+`spec/` is the source of truth. Do not invent features that are not in the spec.
+
+Human manual: `docs/md/`. Landing: `docs/index.html`.
+
+License: SPL-1.0.
+
+## Readers
+
+Meat Bags and Clankers both read and change this repo. Write so either can maintain it without the session that created it.
+
+Use this language's ordinary layout, the one its own tooling creates. Do not invent another structure.
+
+Names, files, and comments should be clear without a chat transcript.
+
+No package manifest and no build step. The site is static files under `docs/`. Each melt is a subdirectory of `docs/` with its own `index.html`. Shared files stay in `docs/css`, `docs/js`, and `docs/vendor`. Graphics libraries are vendored files in `docs/vendor/`. Melt subdirectories of `docs/` are part of this site.
+
+## Constraints
+
+Animations must stay performant on an old PC and work as an OBS browser source. PixiJS, Three.js, and any other graphics library are vendored under `docs/vendor/`. Pages must not load them from a CDN.
