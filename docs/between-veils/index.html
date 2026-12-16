@@ -29,7 +29,23 @@
       stencil: false
     });
 
-    if (gl) {
+    if (!gl) {
+      document.body.textContent = "WebGL unavailable";
+    } else {
+      // A lost context stays black unless the page asks to restore it.
+      // Reload once. A second loss inside 2s stops, so a dead GPU cannot spin.
+      canvas.addEventListener("webglcontextlost", function (event) {
+        event.preventDefault();
+      });
+      canvas.addEventListener("webglcontextrestored", function () {
+        if (sessionStorage.getItem("between-veils-restored")) return;
+        sessionStorage.setItem("between-veils-restored", "1");
+        location.reload();
+      });
+      setTimeout(function () {
+        sessionStorage.removeItem("between-veils-restored");
+      }, 2000);
+
       var vsSrc = [
         "attribute vec2 aPos;",
         "void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }"
@@ -111,6 +127,7 @@
         gl.compileShader(shader);
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
           console.error(gl.getShaderInfoLog(shader));
+          document.body.textContent = "Shader failed";
           return null;
         }
         return shader;
@@ -125,6 +142,7 @@
         gl.linkProgram(program);
         if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
           console.error(gl.getProgramInfoLog(program));
+          document.body.textContent = "Shader failed";
         } else {
           gl.useProgram(program);
 
