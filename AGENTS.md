@@ -20,6 +20,10 @@ Names, files, and comments should be clear without a chat transcript.
 
 No package manifest and no build step. The site is static files under `docs/`. Each melt is a subdirectory of `docs/` with its own `index.html`. Shared files stay in `docs/css`, `docs/js`, and `docs/vendor`. Graphics libraries are vendored files in `docs/vendor/`. Melt subdirectories of `docs/` are part of this site.
 
+## Melt
+
+A melt is one looping animation in this catalog. To add one, create `docs/<name>/index.html`, link it from the landing page, and load graphics libraries from `docs/vendor/`. The checklist is `.cursor/rules/melt.mdc`. The contract is `spec/spec.md`.
+
 ## Constraints
 
 Animations must stay performant on an old PC and work as an OBS browser source. PixiJS, Three.js, and any other graphics library are vendored under `docs/vendor/`. Pages must not load them from a CDN.

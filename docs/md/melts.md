@@ -1,6 +1,6 @@
 # Melts
 
-A melt is a subdirectory of `docs/`. It contains one looping animation. The page for that directory is `index.html`.
+A melt is a subdirectory of `docs/`. It contains one looping animation. The page for that directory is `index.html`. The directory name is the melt's name in lowercase, with spaces written as hyphens.
 
 The Melts section on the landing page links to each subdirectory. There are no melts in the tree yet.
 

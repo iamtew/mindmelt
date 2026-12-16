@@ -1,0 +1,19 @@
+---
+description: What a melt is, and the steps for adding one
+alwaysApply: true
+---
+
+# Melt
+
+A melt is one looping animation in the Mind Melt catalog. The contract is `spec/spec.md`.
+
+When the Meat Bag asks to make a new melt, the words after "melt" are its name and what the animation should be.
+
+1. Create `docs/<name>/index.html`. `<name>` is the melt name in lowercase, with spaces written as hyphens. The animation loops by itself.
+2. Keep it smooth on an old PC. The page URL is the OBS browser source: `http://localhost:8000/<name>/` when `just docs` is running.
+3. Load graphics libraries from `docs/vendor/<library>/`. PixiJS and Three.js are the usual ones. If a library is missing, vendor its files and its license there. Do not use a CDN.
+4. Add a link to `<name>/` in the Melts section of `docs/index.html`. Delete the "no melts yet" line when the first melt exists.
+
+Example: "make a new melt slow drift" creates `docs/slow-drift/index.html` and a landing link to `slow-drift/`.
+
+If the request names a melt and does not describe the picture, ask before writing it. Do not add melts that were not asked for. Do not add a package manifest or a build step. Do not add a manual page per melt.

@@ -6,7 +6,7 @@ Mind Melt is a catalog of looping animations in the browser. The docs landing pa
 
 ## Current state
 
-Skeleton only. Docs site, manual, spec, and Justfile are in place. No melts yet. PixiJS and Three.js are not in the tree yet.
+Skeleton only. Docs site, manual, spec, and Justfile are in place. No melts yet. PixiJS and Three.js are not in the tree yet. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
 
 ## Next
 

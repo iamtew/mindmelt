@@ -4,7 +4,7 @@ Mind Melt is a catalog of looping animations in the browser. Each animation is a
 
 ## Catalog
 
-The landing page (`docs/index.html`) lists every melt. Each melt is a subdirectory of `docs/`. That subdirectory's page is `index.html`, plus any files that page needs. The animation loops.
+The landing page (`docs/index.html`) lists every melt. Each melt is a subdirectory of `docs/`. The directory name is the melt's name in lowercase, with spaces written as hyphens. That subdirectory's page is `index.html`, plus any files that page needs. The animation loops.
 
 The Melts section on the landing page is a link to each subdirectory. Until those subdirectories exist, the section says there are no melts.
 
