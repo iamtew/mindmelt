@@ -17,8 +17,9 @@
 <body>
   <canvas id="melt"></canvas>
   <script>
-    // Drift forward through three worlds: a cool lattice, warm dust, green biolume.
-    // One veil every 14s. z wraps in 0..3 so a long OBS session keeps its precision,
+    // Drift forward through three worlds: a hex lattice, warm dust, green biolume.
+    // The view is a mild fisheye. One veil every 14s.
+    // z wraps in 0..3 so a long OBS session keeps its precision,
     // and the frame at the wrap is the frame at the start.
     var VEIL = 14;
     var canvas = document.getElementById("melt");
@@ -65,6 +66,12 @@
         "precision mediump float;",
         "uniform vec2 uResolution;",
         "uniform float uZ;",
+        "float hexLine(vec2 p){",
+        "  p.x *= 1.1547005;",
+        "  p.y += mod(floor(p.x), 2.0) * 0.5;",
+        "  p = abs(fract(p) - 0.5);",
+        "  return abs(max(p.x * 1.5 + p.y, p.y * 2.0) - 1.0);",
+        "}",
         "vec3 weights(float id){",
         "  return vec3(",
         "    1.0 - min(abs(id), 1.0),",
@@ -75,11 +82,10 @@
         "  float w = z * 2.09439510239;",
         "  float s = sin(w);",
         "  float c = cos(w);",
-        "  vec2 g = p * 5.5 + vec2(s, c) * 0.12;",
-        "  vec2 fr = abs(fract(g) - 0.5);",
-        "  float line = min(fr.x, fr.y);",
-        "  float grid = 1.0 - smoothstep(0.0, 0.035, line);",
-        "  float glow = 1.0 - smoothstep(0.0, 0.18, line);",
+        "  vec2 g = p * 5.0 + vec2(s, c) * 0.08;",
+        "  float line = hexLine(g);",
+        "  float grid = 1.0 - smoothstep(0.0, 0.045, line);",
+        "  float glow = 1.0 - smoothstep(0.0, 0.16, line);",
         "  vec3 cool = vec3(0.012, 0.028, 0.06) + vec3(0.28, 0.7, 0.9) * (grid * 0.9 + glow * 0.22);",
         "  float n = 0.5 + 0.5 * sin(p.x * 1.6 + s) * sin(p.y * 1.3 - c);",
         "  float dust = pow(max(sin(p.x * 7.0 + s * 2.0) * sin(p.y * 4.3 - c), 0.0), 28.0);",
@@ -120,6 +126,7 @@
         "  float w = uZ * 2.09439510239;",
         "  uv.x += sin(w) * 0.035;",
         "  uv.y += cos(w * 2.0) * 0.02;",
+        "  uv *= 1.0 + 0.5 * dot(uv, uv);",
         "  float f = fract(uZ);",
         "  float id = mod(floor(uZ), 3.0);",
         "  vec3 here = paint(id, uv, f, uZ);",
