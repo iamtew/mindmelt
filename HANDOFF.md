@@ -23,7 +23,7 @@ Build none of the four melts below until Mikael asks for that name. They are not
 
 Decided. Not built.
 
-No melt directories exist. The Melts section of `docs/index.html` is one muted paragraph, "No melts yet. Each one is a subdirectory of this site with its own looping animation." A melt is one looping page at `docs/<name>/index.html`, linked from that section. This item is the melt `leave-the-body`.
+`docs/between-veils/` is already on the Melts list. A melt is one looping page at `docs/<name>/index.html`, linked from that section. This item is the melt `leave-the-body`.
 
 **A dim room, a body-shaped glow, then constellations, then the room again.**
 
@@ -45,7 +45,7 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-No melt directories exist. The Melts section of `docs/index.html` is one muted paragraph, "No melts yet. Each one is a subdirectory of this site with its own looping animation." A melt is one looping page at `docs/<name>/index.html`, linked from that section. This item is the melt `astral-current`.
+`docs/between-veils/` is already on the Melts list. A melt is one looping page at `docs/<name>/index.html`, linked from that section. This item is the melt `astral-current`.
 
 **A point of view carried in a river of light. One fullscreen shader.**
 
@@ -67,7 +67,7 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-No melt directories exist. The Melts section of `docs/index.html` is one muted paragraph, "No melts yet. Each one is a subdirectory of this site with its own looping animation." A melt is one looping page at `docs/<name>/index.html`, linked from that section. This item is the melt `world-skins`.
+`docs/between-veils/` is already on the Melts list. A melt is one looping page at `docs/<name>/index.html`, linked from that section. This item is the melt `world-skins`.
 
 **Three worlds. Each skin peels off, and the first world is under the last peel.**
 
@@ -89,7 +89,7 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-No melt directories exist. The Melts section of `docs/index.html` is one muted paragraph, "No melts yet. Each one is a subdirectory of this site with its own looping animation." A melt is one looping page at `docs/<name>/index.html`, linked from that section. This item is the melt `the-threshold`.
+`docs/between-veils/` is already on the Melts list. A melt is one looping page at `docs/<name>/index.html`, linked from that section. This item is the melt `the-threshold`.
 
 **One arch of light in fog. The view approaches and never crosses.**
 
