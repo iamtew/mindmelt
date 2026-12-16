@@ -22,6 +22,16 @@
     // and the frame at the wrap is the frame at the start.
     var VEIL = 14;
     var canvas = document.getElementById("melt");
+
+    function showError(msg) {
+      console.error(msg);
+      if (document.getElementById("melt-error")) return;
+      var note = document.createElement("p");
+      note.id = "melt-error";
+      note.textContent = String(msg).replace(/\u0000/g, "");
+      note.style.cssText = "position:fixed;left:1rem;top:1rem;margin:0;color:#d4d8dc;font:16px sans-serif";
+      document.body.appendChild(note);
+    }
     var gl = canvas.getContext("webgl", {
       alpha: false,
       antialias: false,
@@ -30,7 +40,7 @@
     });
 
     if (!gl) {
-      document.body.textContent = "WebGL unavailable";
+      showError("WebGL unavailable");
     } else {
       // A lost context stays black unless the page asks to restore it.
       // Reload once. A second loss inside 2s stops, so a dead GPU cannot spin.
@@ -126,8 +136,7 @@
         gl.shaderSource(shader, src);
         gl.compileShader(shader);
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-          console.error(gl.getShaderInfoLog(shader));
-          document.body.textContent = "Shader failed";
+          showError(gl.getShaderInfoLog(shader) || "Shader failed");
           return null;
         }
         return shader;
@@ -141,8 +150,7 @@
         gl.attachShader(program, fs);
         gl.linkProgram(program);
         if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-          console.error(gl.getProgramInfoLog(program));
-          document.body.textContent = "Shader failed";
+          showError(gl.getProgramInfoLog(program) || "Shader failed");
         } else {
           gl.useProgram(program);
 
