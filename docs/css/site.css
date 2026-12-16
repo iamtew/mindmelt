@@ -124,6 +124,15 @@ a { color: var(--accent); }
 
 .muted { color: var(--muted); }
 
+.melts {
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0 0;
+}
+
+.melts li { margin: 0.35rem 0; }
+.melts a { text-decoration: none; }
+
 @media (max-width: 720px) {
   .shell { flex-direction: column; }
   .nav {
