@@ -70,8 +70,41 @@
       width: 100%;
       margin-top: 0.2rem;
     }
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-top: 0.3rem;
+    }
+    button.chip {
+      width: 1.7rem;
+      height: 1.7rem;
+      padding: 0;
+      border: 1px solid var(--border);
+      background: transparent;
+      flex-shrink: 0;
+    }
+    button.chip .swatch {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #panel input.hex {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      padding: 0.2rem 0.4rem;
+      border: 1px solid var(--border);
+      background: #111;
+      color: var(--text);
+      font: 0.8rem/1.3 ui-monospace, Consolas, monospace;
+    }
+    .picker-fold {
+      margin-top: 0.4rem;
+    }
+    .picker-fold[hidden] { display: none; }
     .picker {
-      margin-top: 0.35rem;
+      margin-top: 0.15rem;
     }
     button {
       background: var(--accent);
@@ -196,7 +229,15 @@
         <span>Side color</span>
         <button type="button" class="reset" data-reset="side">Reset</button>
       </div>
-      <div class="picker" id="side-picker"></div>
+      <div class="color-row">
+        <button type="button" class="chip" id="side-chip" aria-expanded="false" aria-controls="side-fold" title="Show side color picker">
+          <span class="swatch" id="side-swatch"></span>
+        </button>
+        <input id="side-hex" class="hex" type="text" maxlength="7" spellcheck="false" value="#2ec8d4" aria-label="Side color hex">
+      </div>
+      <div class="picker-fold" id="side-fold" hidden>
+        <div class="picker" id="side-picker"></div>
+      </div>
     </div>
 
     <div class="ctrl">
@@ -204,7 +245,15 @@
         <span>Background</span>
         <button type="button" class="reset" data-reset="bg">Reset</button>
       </div>
-      <div class="picker" id="bg-picker"></div>
+      <div class="color-row">
+        <button type="button" class="chip" id="bg-chip" aria-expanded="false" aria-controls="bg-fold" title="Show background color picker">
+          <span class="swatch" id="bg-swatch"></span>
+        </button>
+        <input id="bg-hex" class="hex" type="text" maxlength="7" spellcheck="false" value="#111111" aria-label="Background color hex">
+      </div>
+      <div class="picker-fold" id="bg-fold" hidden>
+        <div class="picker" id="bg-picker"></div>
+      </div>
     </div>
 
     <div class="ctrl">
@@ -286,6 +335,14 @@
     var loadGen = 0;
     var sidePicker = null;
     var bgPicker = null;
+    var sideHexInput = document.getElementById("side-hex");
+    var bgHexInput = document.getElementById("bg-hex");
+    var sideSwatch = document.getElementById("side-swatch");
+    var bgSwatch = document.getElementById("bg-swatch");
+    var sideChip = document.getElementById("side-chip");
+    var bgChip = document.getElementById("bg-chip");
+    var sideFold = document.getElementById("side-fold");
+    var bgFold = document.getElementById("bg-fold");
 
     function showError(msg) {
       console.error(msg);
@@ -355,11 +412,45 @@
       syncLabels();
     }
 
+    function parseHex(text) {
+      var raw = String(text || "").trim().replace(/^#/, "");
+      if (/^[0-9a-fA-F]{3}$/.test(raw)) {
+        raw = raw[0] + raw[0] + raw[1] + raw[1] + raw[2] + raw[2];
+      }
+      if (!/^[0-9a-fA-F]{6}$/.test(raw)) return null;
+      return "#" + raw.toLowerCase();
+    }
+
+    function paintChip(swatch, hexInput, hex) {
+      swatch.style.background = hex;
+      if (document.activeElement !== hexInput) hexInput.value = hex;
+    }
+
+    function setFold(chip, fold, picker, open) {
+      fold.hidden = !open;
+      chip.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open && picker) picker.resize(148);
+    }
+
     function setSidePicker(hex) {
+      settings.side = hex;
+      paintChip(sideSwatch, sideHexInput, hex);
       if (!sidePicker) return;
       applyingSide = true;
       sidePicker.color.hexString = hex;
       applyingSide = false;
+    }
+
+    function setBgPicker(hex) {
+      settings.bg = hex;
+      paintChip(bgSwatch, bgHexInput, hex);
+      if (bgPicker) bgPicker.color.hexString = hex;
+    }
+
+    function resetOrientation() {
+      if (!block) return;
+      block.rotation.set(0, 0, 0);
+      block.quaternion.identity();
     }
 
     // --- contour from alpha -------------------------------------------------
@@ -1002,6 +1093,7 @@
         settings.spinZ = preset.spinZ;
         settings.preset = name;
         applySpinToInputs();
+        resetOrientation();
       }
 
       thicknessInput.addEventListener("input", function () {
@@ -1076,8 +1168,7 @@
             sideMat.color.set(settings.side);
           }
         } else if (which === "bg") {
-          settings.bg = DEFAULTS.bg;
-          if (bgPicker) bgPicker.color.hexString = DEFAULTS.bg;
+          setBgPicker(DEFAULTS.bg);
           applyBackground();
         } else if (which === "cutoff") {
           settings.cutoff = DEFAULTS.cutoff;
@@ -1107,16 +1198,57 @@
           layout: pickerLayout
         });
         sidePicker.on("color:change", function (color) {
+          settings.side = color.hexString;
+          paintChip(sideSwatch, sideHexInput, settings.side);
+          sideMat.color.set(settings.side);
           if (applyingSide) return;
           sideColorLocked = true;
-          settings.side = color.hexString;
-          sideMat.color.set(settings.side);
         });
         bgPicker.on("color:change", function (color) {
           settings.bg = color.hexString;
+          paintChip(bgSwatch, bgHexInput, settings.bg);
           applyBackground();
         });
       }
+
+      function bindHex(input, apply) {
+        function commit() {
+          var hex = parseHex(input.value);
+          if (!hex) {
+            input.value = input === sideHexInput ? settings.side : settings.bg;
+            return;
+          }
+          apply(hex);
+        }
+        input.addEventListener("change", commit);
+        input.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit();
+            input.blur();
+          }
+        });
+      }
+
+      bindHex(sideHexInput, function (hex) {
+        sideColorLocked = true;
+        setSidePicker(hex);
+        sideMat.color.set(hex);
+      });
+      bindHex(bgHexInput, function (hex) {
+        setBgPicker(hex);
+        applyBackground();
+      });
+
+      sideChip.addEventListener("click", function () {
+        setFold(sideChip, sideFold, sidePicker, sideFold.hidden);
+      });
+      bgChip.addEventListener("click", function () {
+        setFold(bgChip, bgFold, bgPicker, bgFold.hidden);
+      });
+
+      paintChip(sideSwatch, sideHexInput, settings.side);
+      paintChip(bgSwatch, bgHexInput, settings.bg);
 
       var dragDepth = 0;
       window.addEventListener("dragenter", function (event) {
