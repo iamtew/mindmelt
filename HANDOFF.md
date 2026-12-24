@@ -6,7 +6,7 @@ Mind Melt is a catalog of looping animations in the browser. The docs landing pa
 
 ## Current state
 
-Docs site, manual, spec, and Justfile are in place. First melt is `docs/between-veils/` (WebGL1 shader, no library). Landing page links to it. PixiJS and Three.js are not in the tree yet. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
+Docs site, manual, spec, and Justfile are in place. Melts: `docs/between-veils/` (WebGL1 shader, no library) and `docs/image-spinner/` (Three.js r188, silhouette extrusion of a PNG, hideable settings). Landing page links to both. Three.js r188 is vendored in `docs/vendor/three/` (`three.module.js`, `three.core.js`, LICENSE). PixiJS is not in the tree yet. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
 
 ## Next
 
@@ -15,7 +15,7 @@ Docs site, manual, spec, and Justfile are in place. First melt is `docs/between-
 - Vendor PixiJS, Three.js, and any other graphics library under `docs/vendor/` with its license file. Do not load them from a CDN.
 - Keep each animation smooth on an old PC and usable as an OBS browser source.
 
-`just docs` in `Justfile` already serves http://localhost:8000. Do not start a second server. No package manifest, no build step, and no per-melt page under `docs/md/`. There is no test suite. A graphics library goes in `docs/vendor/<library>/` with its license beside the copy, and only when that page needs it. Never a CDN. PixiJS and Three.js are not in the tree yet. Checklist: `.cursor/rules/melt.mdc`. Contract: `spec/spec.md`.
+`just docs` in `Justfile` already serves http://localhost:8000. Do not start a second server. No package manifest, no build step, and no per-melt page under `docs/md/`. There is no test suite. A graphics library goes in `docs/vendor/<library>/` with its license beside the copy, and only when that page needs it. Never a CDN. Three.js r188 is in `docs/vendor/three/`. PixiJS is not in the tree yet. Checklist: `.cursor/rules/melt.mdc`. Contract: `spec/spec.md`. `image-spinner` hides its panel with the Hide button, the H key, or `?ui=0`.
 
 Build none of the four melts below until Mikael asks for that name. They are not part of Next. Keep their pictures separate.
 
