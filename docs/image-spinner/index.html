@@ -172,14 +172,22 @@
     var capTexture = null;
     var block = null;
     var sideColorLocked = false;
+    var loadGen = 0;
 
     function showError(msg) {
       console.error(msg);
-      if (document.getElementById("melt-error")) return;
-      var note = document.createElement("p");
-      note.id = "melt-error";
+      var note = document.getElementById("melt-error");
+      if (!note) {
+        note = document.createElement("p");
+        note.id = "melt-error";
+        document.body.appendChild(note);
+      }
       note.textContent = String(msg);
-      document.body.appendChild(note);
+    }
+
+    function clearError() {
+      var note = document.getElementById("melt-error");
+      if (note) note.remove();
     }
 
     function uiHidden() {
@@ -193,6 +201,7 @@
     setPanelHidden(uiHidden());
     hideBtn.addEventListener("click", function () { setPanelHidden(true); });
     window.addEventListener("keydown", function (event) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key === "h" || event.key === "H") setPanelHidden(!panel.hidden);
     });
 
@@ -208,6 +217,7 @@
       canvas.width = w;
       canvas.height = h;
       var ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("Canvas unavailable");
       ctx.drawImage(image, 0, 0, w, h);
       var data = ctx.getImageData(0, 0, w, h).data;
       var mask = new Uint8Array(w * h);
@@ -309,15 +319,10 @@
           cur = next;
           if (ptKey(cur) === ptKey(loop[0])) break;
         }
-        if (loop.length >= 4) loops.push(loop);
+        var closed = loop.length >= 4 && ptKey(cur) === ptKey(loop[0]);
+        if (closed) loops.push(loop);
       });
       return loops;
-    }
-
-    function dist2(a, b) {
-      var dx = a[0] - b[0];
-      var dy = a[1] - b[1];
-      return dx * dx + dy * dy;
     }
 
     function douglasPeucker(points, eps) {
@@ -388,11 +393,38 @@
       return [x / loop.length, y / loop.length];
     }
 
+    function insidePoint(loop) {
+      // Vertex average can fall outside a concave outline, which then
+      // mis-labels holes. Prefer a point that actually sits in the loop.
+      var c = centroid(loop);
+      if (pointInLoop(c, loop)) return c;
+      var area = loopArea(loop);
+      for (var i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+        var mx = (loop[j][0] + loop[i][0]) / 2;
+        var my = (loop[j][1] + loop[i][1]) / 2;
+        var dx = loop[i][0] - loop[j][0];
+        var dy = loop[i][1] - loop[j][1];
+        var len = Math.hypot(dx, dy) || 1;
+        var nx = -dy / len;
+        var ny = dx / len;
+        if (area < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        var inward = [mx + nx * 0.2, my + ny * 0.2];
+        if (pointInLoop(inward, loop)) return inward;
+        var outward = [mx - nx * 0.2, my - ny * 0.2];
+        if (pointInLoop(outward, loop)) return outward;
+      }
+      return c;
+    }
+
     function classifyLoops(loops) {
       var items = loops.map(function (loop) {
-        return { loop: loop, area: Math.abs(loopArea(loop)), c: centroid(loop) };
+        return { loop: loop, area: Math.abs(loopArea(loop)), c: insidePoint(loop) };
       }).filter(function (item) {
-        return item.area >= 1.5 && item.loop.length >= 3;
+        // A 1px island is area 0.5. Keep those; drop only degenerate slivers.
+        return item.area >= 0.25 && item.loop.length >= 3;
       });
       items.sort(function (a, b) { return b.area - a.area; });
       items.forEach(function (item, i) {
@@ -446,6 +478,10 @@
       if (shapes.length !== 1 || shapes[0].holes.length !== 1) {
         throw new Error("contour self-check failed");
       }
+      var dot = new Uint8Array(9);
+      dot[4] = 1;
+      var dots = classifyLoops(chainLoops(marchingSegments(dot, 3, 3)));
+      if (dots.length !== 1) throw new Error("contour self-check failed");
     }
 
     try {
@@ -461,6 +497,7 @@
       canvas.width = w;
       canvas.height = h;
       var ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return "#888888";
       ctx.drawImage(image, 0, 0);
       var data = ctx.getImageData(0, 0, w, h).data;
       var r = 0, g = 0, b = 0, n = 0;
@@ -588,43 +625,58 @@
 
       function rebuild() {
         if (!sourceImage) return;
-        var traced = contoursFromImage(sourceImage, settings.cutoff);
+        var traced;
+        try {
+          traced = contoursFromImage(sourceImage, settings.cutoff);
+        } catch (err) {
+          showError(err.message || err);
+          return;
+        }
         if (!traced.shapes.length) {
+          disposeBlock();
           showError("No opaque pixels at this alpha cutoff");
           return;
         }
-        var err = document.getElementById("melt-error");
-        if (err) err.remove();
+
+        var nextTexture = new THREE.Texture(sourceImage);
+        nextTexture.magFilter = THREE.NearestFilter;
+        nextTexture.minFilter = THREE.NearestFilter;
+        nextTexture.generateMipmaps = false;
+        nextTexture.colorSpace = THREE.SRGBColorSpace;
+        nextTexture.needsUpdate = true;
+
+        var geometry;
+        try {
+          var shapes = traced.shapes.map(function (item) {
+            return shapeFromLoops(traced.packed, item);
+          });
+          var depth = settings.thickness;
+          geometry = new THREE.ExtrudeGeometry(shapes, {
+            depth: depth,
+            bevelEnabled: false,
+            curveSegments: 1,
+            steps: 1
+          });
+          remapCapUVs(geometry, traced.packed, depth);
+          geometry.computeBoundingBox();
+          geometry.center();
+        } catch (err) {
+          nextTexture.dispose();
+          showError(err.message || err);
+          return;
+        }
 
         if (capTexture) capTexture.dispose();
-        capTexture = new THREE.Texture(sourceImage);
-        capTexture.magFilter = THREE.NearestFilter;
-        capTexture.minFilter = THREE.NearestFilter;
-        capTexture.generateMipmaps = false;
-        capTexture.colorSpace = THREE.SRGBColorSpace;
-        capTexture.needsUpdate = true;
+        capTexture = nextTexture;
         capMat.map = capTexture;
         capMat.alphaTest = settings.cutoff / 255;
         capMat.needsUpdate = true;
         sideMat.color.set(settings.side);
 
-        var shapes = traced.shapes.map(function (item) {
-          return shapeFromLoops(traced.packed, item);
-        });
-        var depth = settings.thickness;
-        var geometry = new THREE.ExtrudeGeometry(shapes, {
-          depth: depth,
-          bevelEnabled: false,
-          curveSegments: 1,
-          steps: 1
-        });
-        remapCapUVs(geometry, traced.packed, depth);
-        geometry.computeBoundingBox();
-        geometry.center();
-
         disposeBlock();
         block = new THREE.Mesh(geometry, [capMat, sideMat]);
         scene.add(block);
+        clearError();
 
         var box = new THREE.Box3().setFromObject(block);
         var size = box.getSize(new THREE.Vector3());
@@ -647,15 +699,19 @@
       }
 
       function loadFile(file) {
-        if (!file || file.type.indexOf("image/") !== 0) return;
+        if (!file) return;
+        if (file.type && file.type.indexOf("image/") !== 0) return;
+        var gen = ++loadGen;
         var url = URL.createObjectURL(file);
         var img = new Image();
         img.onload = function () {
           URL.revokeObjectURL(url);
+          if (gen !== loadGen) return;
           useImage(img, true);
         };
         img.onerror = function () {
           URL.revokeObjectURL(url);
+          if (gen !== loadGen) return;
           showError("Could not read that image");
         };
         img.src = url;
@@ -693,6 +749,7 @@
       });
       fileInput.addEventListener("change", function () {
         loadFile(fileInput.files && fileInput.files[0]);
+        fileInput.value = "";
       });
 
       window.addEventListener("dragenter", function (event) {
@@ -716,9 +773,27 @@
 
       applyBackground();
 
+      renderer.domElement.addEventListener("webglcontextlost", function (event) {
+        event.preventDefault();
+      });
+      renderer.domElement.addEventListener("webglcontextrestored", function () {
+        if (sessionStorage.getItem("image-spinner-restored")) return;
+        sessionStorage.setItem("image-spinner-restored", "1");
+        location.reload();
+      });
+      setTimeout(function () {
+        sessionStorage.removeItem("image-spinner-restored");
+      }, 2000);
+
       var loader = new Image();
-      loader.onload = function () { useImage(loader, true); };
-      loader.onerror = function () { showError("Could not load jukeboks.png"); };
+      loader.onload = function () {
+        if (loadGen !== 0) return;
+        useImage(loader, true);
+      };
+      loader.onerror = function () {
+        if (loadGen !== 0) return;
+        showError("Could not load jukeboks.png");
+      };
       loader.src = "jukeboks.png";
 
       var last = performance.now();
