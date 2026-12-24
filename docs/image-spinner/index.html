@@ -27,7 +27,9 @@
       position: fixed;
       top: 0.75rem;
       left: 0.75rem;
-      width: 15.5rem;
+      width: 17.25rem;
+      max-height: calc(100vh - 1.5rem);
+      overflow: auto;
       padding: 0.75rem 0.85rem 0.9rem;
       background: var(--panel-bg);
       border: 1px solid var(--border);
@@ -46,32 +48,30 @@
       font-size: 0.95rem;
       font-weight: 600;
     }
-    #panel label {
-      display: grid;
-      gap: 0.2rem;
-      margin: 0.5rem 0 0;
+    .ctrl {
+      margin: 0.55rem 0 0;
+    }
+    .ctrl-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
       color: var(--muted);
       font-size: 0.75rem;
+    }
+    .ctrl-head span.val {
+      margin-left: auto;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
     }
     #panel input[type="range"],
     #panel input[type="file"],
     #panel select {
       width: 100%;
+      margin-top: 0.2rem;
     }
-    #panel input[type="color"] {
-      width: 100%;
-      height: 1.7rem;
-      padding: 0;
-      border: 1px solid var(--border);
-      background: transparent;
-    }
-    #panel .row {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      margin-top: 0.55rem;
-      color: var(--muted);
-      font-size: 0.75rem;
+    .picker {
+      margin-top: 0.35rem;
     }
     button {
       background: var(--accent);
@@ -80,6 +80,13 @@
       padding: 0.25rem 0.55rem;
       font: inherit;
       cursor: pointer;
+    }
+    button.reset {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.05rem 0.35rem;
+      font-size: 0.7rem;
     }
     #drop {
       display: none;
@@ -110,70 +117,175 @@
       <h1>image spinner</h1>
       <button type="button" id="hide">Hide</button>
     </header>
-    <label>Image
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span>Image</span>
+        <button type="button" class="reset" data-reset="image">Reset</button>
+      </div>
       <input id="file" type="file" accept="image/png,image/webp,image/gif,image/jpeg,image/*">
-    </label>
-    <label>Thickness
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span>Thickness</span>
+        <span class="val" id="thickness-val">0.18</span>
+        <button type="button" class="reset" data-reset="thickness">Reset</button>
+      </div>
       <input id="thickness" type="range" min="0.04" max="0.55" step="0.01" value="0.18">
-    </label>
-    <label>Spin speed
-      <input id="speed" type="range" min="0" max="2.4" step="0.05" value="0.7">
-    </label>
-    <label>Axis
-      <select id="axis">
-        <option value="y" selected>Y</option>
-        <option value="x">X</option>
-        <option value="z">Z</option>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span>Rotation</span>
+        <button type="button" class="reset" data-reset="preset">Reset</button>
+      </div>
+      <select id="preset">
+        <option value="y" selected>Spin Y</option>
+        <option value="x">Spin X</option>
+        <option value="z">Spin Z</option>
+        <option value="reverse-y">Reverse Y</option>
         <option value="tumble">Tumble</option>
+        <option value="slow-tumble">Slow tumble</option>
+        <option value="roll">Roll</option>
+        <option value="still">Still</option>
+        <option value="custom">Custom</option>
       </select>
-    </label>
-    <label class="row"><input id="reverse" type="checkbox"> Reverse</label>
-    <label>Side color
-      <input id="side" type="color" value="#2ec8d4">
-    </label>
-    <label>Background
-      <input id="bg" type="color" value="#111111">
-    </label>
-    <label>Alpha cutoff
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span>X speed</span>
+        <span class="val" id="spin-x-val">0.00</span>
+        <button type="button" class="reset" data-reset="spinX">Reset</button>
+      </div>
+      <input id="spin-x" type="range" min="-2.4" max="2.4" step="0.05" value="0">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span>Y speed</span>
+        <span class="val" id="spin-y-val">0.70</span>
+        <button type="button" class="reset" data-reset="spinY">Reset</button>
+      </div>
+      <input id="spin-y" type="range" min="-2.4" max="2.4" step="0.05" value="0.7">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span>Z speed</span>
+        <span class="val" id="spin-z-val">0.00</span>
+        <button type="button" class="reset" data-reset="spinZ">Reset</button>
+      </div>
+      <input id="spin-z" type="range" min="-2.4" max="2.4" step="0.05" value="0">
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span>Back</span>
+        <button type="button" class="reset" data-reset="back">Reset</button>
+      </div>
+      <select id="back">
+        <option value="mirror" selected>Mirror</option>
+        <option value="cardboard">Cardboard</option>
+        <option value="faded">Faded print</option>
+        <option value="wash">Dark wash</option>
+      </select>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span>Side color</span>
+        <button type="button" class="reset" data-reset="side">Reset</button>
+      </div>
+      <div class="picker" id="side-picker"></div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span>Background</span>
+        <button type="button" class="reset" data-reset="bg">Reset</button>
+      </div>
+      <div class="picker" id="bg-picker"></div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span>Alpha cutoff</span>
+        <span class="val" id="cutoff-val">128</span>
+        <button type="button" class="reset" data-reset="cutoff">Reset</button>
+      </div>
       <input id="cutoff" type="range" min="1" max="254" step="1" value="128">
-    </label>
+    </div>
   </aside>
   <div id="drop">Drop a PNG</div>
+  <script src="../vendor/iro/iro.min.js"></script>
   <script type="module">
     import * as THREE from "../vendor/three/three.module.js";
 
     // Default picture lives next to this page. Any other image can replace it
     // from the panel or by dropping a file. The block is the opaque silhouette
-    // extruded through thickness, then spun.
+    // extruded through thickness, then spun. Each axis has its own bipolar
+    // speed: negative is the other direction, zero is still.
 
     var MASK_MAX = 256;
+    var DEFAULTS = {
+      thickness: 0.18,
+      spinX: 0,
+      spinY: 0.7,
+      spinZ: 0,
+      preset: "y",
+      back: "mirror",
+      bg: "#111111",
+      cutoff: 128
+    };
+    var PRESETS = {
+      y: { spinX: 0, spinY: 0.7, spinZ: 0 },
+      x: { spinX: 0.7, spinY: 0, spinZ: 0 },
+      z: { spinX: 0, spinY: 0, spinZ: 0.7 },
+      "reverse-y": { spinX: 0, spinY: -0.7, spinZ: 0 },
+      tumble: { spinX: 0.4, spinY: 0.7, spinZ: 0.2 },
+      "slow-tumble": { spinX: 0.2, spinY: 0.3, spinZ: 0.1 },
+      roll: { spinX: 0, spinY: 0.25, spinZ: 0.7 },
+      still: { spinX: 0, spinY: 0, spinZ: 0 }
+    };
+
     var panel = document.getElementById("panel");
     var dropEl = document.getElementById("drop");
     var hideBtn = document.getElementById("hide");
     var fileInput = document.getElementById("file");
     var thicknessInput = document.getElementById("thickness");
-    var speedInput = document.getElementById("speed");
-    var axisInput = document.getElementById("axis");
-    var reverseInput = document.getElementById("reverse");
-    var sideInput = document.getElementById("side");
-    var bgInput = document.getElementById("bg");
+    var presetInput = document.getElementById("preset");
+    var spinXInput = document.getElementById("spin-x");
+    var spinYInput = document.getElementById("spin-y");
+    var spinZInput = document.getElementById("spin-z");
+    var backInput = document.getElementById("back");
     var cutoffInput = document.getElementById("cutoff");
+    var thicknessVal = document.getElementById("thickness-val");
+    var spinXVal = document.getElementById("spin-x-val");
+    var spinYVal = document.getElementById("spin-y-val");
+    var spinZVal = document.getElementById("spin-z-val");
+    var cutoffVal = document.getElementById("cutoff-val");
 
     var settings = {
-      thickness: 0.18,
-      speed: 0.7,
-      axis: "y",
-      reverse: false,
+      thickness: DEFAULTS.thickness,
+      spinX: DEFAULTS.spinX,
+      spinY: DEFAULTS.spinY,
+      spinZ: DEFAULTS.spinZ,
+      preset: DEFAULTS.preset,
+      back: DEFAULTS.back,
       side: "#2ec8d4",
-      bg: "#111111",
-      cutoff: 128
+      bg: DEFAULTS.bg,
+      cutoff: DEFAULTS.cutoff
     };
 
     var sourceImage = null;
     var capTexture = null;
+    var backTexture = null;
     var block = null;
     var sideColorLocked = false;
+    var applyingSide = false;
     var loadGen = 0;
+    var sidePicker = null;
+    var bgPicker = null;
 
     function showError(msg) {
       console.error(msg);
@@ -205,6 +317,50 @@
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key === "h" || event.key === "H") setPanelHidden(!panel.hidden);
     });
+
+    function fmt(n) {
+      return Number(n).toFixed(2);
+    }
+
+    function syncLabels() {
+      thicknessVal.textContent = fmt(settings.thickness);
+      spinXVal.textContent = fmt(settings.spinX);
+      spinYVal.textContent = fmt(settings.spinY);
+      spinZVal.textContent = fmt(settings.spinZ);
+      cutoffVal.textContent = String(settings.cutoff);
+    }
+
+    function nearly(a, b) {
+      return Math.abs(a - b) < 0.001;
+    }
+
+    function matchPreset() {
+      var names = Object.keys(PRESETS);
+      for (var i = 0; i < names.length; i++) {
+        var p = PRESETS[names[i]];
+        if (nearly(p.spinX, settings.spinX) &&
+            nearly(p.spinY, settings.spinY) &&
+            nearly(p.spinZ, settings.spinZ)) {
+          return names[i];
+        }
+      }
+      return "custom";
+    }
+
+    function applySpinToInputs() {
+      spinXInput.value = String(settings.spinX);
+      spinYInput.value = String(settings.spinY);
+      spinZInput.value = String(settings.spinZ);
+      presetInput.value = settings.preset;
+      syncLabels();
+    }
+
+    function setSidePicker(hex) {
+      if (!sidePicker) return;
+      applyingSide = true;
+      sidePicker.color.hexString = hex;
+      applyingSide = false;
+    }
 
     // --- contour from alpha -------------------------------------------------
 
@@ -530,6 +686,76 @@
       return "#" + hex(r) + hex(g) + hex(b);
     }
 
+    function clampByte(v) {
+      return Math.max(0, Math.min(255, Math.round(v)));
+    }
+
+    function makeBackTexture(image, effect) {
+      // The back keeps the mirrored UVs. These paints sit on that copy so
+      // the reverse face reads as the back of a block, not a second print.
+      var w = image.naturalWidth || image.width;
+      var h = image.naturalHeight || image.height;
+      var canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("Canvas unavailable");
+      ctx.drawImage(image, 0, 0);
+      if (effect !== "mirror") {
+        var img = ctx.getImageData(0, 0, w, h);
+        var d = img.data;
+        for (var y = 0; y < h; y++) {
+          for (var x = 0; x < w; x++) {
+            var i = (y * w + x) * 4;
+            if (d[i + 3] === 0) continue;
+            var r = d[i], g = d[i + 1], b = d[i + 2];
+            var gray = 0.3 * r + 0.59 * g + 0.11 * b;
+            if (effect === "cardboard") {
+              var grain = ((x * 13 + y * 7) % 17) - 8;
+              d[i] = clampByte(gray * 0.42 + 58 + grain);
+              d[i + 1] = clampByte(gray * 0.32 + 40 + grain * 0.7);
+              d[i + 2] = clampByte(gray * 0.2 + 24 + grain * 0.4);
+            } else if (effect === "faded") {
+              d[i] = clampByte((r - 128) * 0.5 + 118);
+              d[i + 1] = clampByte((g - 128) * 0.5 + 112);
+              d[i + 2] = clampByte((b - 128) * 0.5 + 104);
+            } else if (effect === "wash") {
+              d[i] = clampByte(r * 0.38);
+              d[i + 1] = clampByte(g * 0.38);
+              d[i + 2] = clampByte(b * 0.4);
+            }
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+      var tex = new THREE.CanvasTexture(canvas);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function splitLidGroups(geometry) {
+      // ExtrudeGeometry puts both lids in material 0: bottom first, then top.
+      // Split those so the back can wear a different map from the front.
+      var next = [];
+      geometry.groups.forEach(function (group) {
+        if (group.materialIndex === 0) {
+          var half = group.count / 2;
+          next.push({ start: group.start, count: half, materialIndex: 0 });
+          next.push({ start: group.start + half, count: half, materialIndex: 1 });
+        } else {
+          next.push({ start: group.start, count: group.count, materialIndex: 2 });
+        }
+      });
+      geometry.clearGroups();
+      next.forEach(function (group) {
+        geometry.addGroup(group.start, group.count, group.materialIndex);
+      });
+    }
+
     // --- three.js scene -----------------------------------------------------
 
     var renderer;
@@ -537,6 +763,10 @@
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     } catch (err) {
       showError("WebGL unavailable");
+    }
+
+    if (!window.iro) {
+      showError("iro.js failed to load");
     }
 
     if (renderer) {
@@ -554,6 +784,12 @@
       key.position.set(1.4, 1.8, 2.2);
       scene.add(key);
 
+      var backMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        alphaTest: 0.5,
+        side: THREE.FrontSide
+      });
       var capMat = new THREE.MeshBasicMaterial({
         color: 0xffffff,
         transparent: true,
@@ -626,6 +862,16 @@
         uv.needsUpdate = true;
       }
 
+      function applyBackTexture() {
+        if (!sourceImage) return;
+        var next = makeBackTexture(sourceImage, settings.back);
+        if (backTexture) backTexture.dispose();
+        backTexture = next;
+        backMat.map = backTexture;
+        backMat.alphaTest = settings.cutoff / 255;
+        backMat.needsUpdate = true;
+      }
+
       function rebuild() {
         if (!sourceImage) return;
         var traced;
@@ -662,6 +908,7 @@
             steps: 1
           });
           remapCapUVs(geometry, traced.packed, depth);
+          splitLidGroups(geometry);
           geometry.computeBoundingBox();
           geometry.center();
         } catch (err) {
@@ -677,10 +924,11 @@
         capMat.map = capTexture;
         capMat.alphaTest = settings.cutoff / 255;
         capMat.needsUpdate = true;
+        applyBackTexture();
         sideMat.color.set(settings.side);
 
         disposeBlock();
-        block = new THREE.Mesh(geometry, [capMat, sideMat]);
+        block = new THREE.Mesh(geometry, [backMat, capMat, sideMat]);
         scene.add(block);
         clearError();
 
@@ -699,9 +947,23 @@
         sourceImage = image;
         if (resampleSide && !sideColorLocked) {
           settings.side = sampleSideColor(image, settings.cutoff);
-          sideInput.value = settings.side;
+          setSidePicker(settings.side);
         }
         rebuild();
+      }
+
+      function loadDefaultImage() {
+        var gen = ++loadGen;
+        var img = new Image();
+        img.onload = function () {
+          if (gen !== loadGen) return;
+          useImage(img, true);
+        };
+        img.onerror = function () {
+          if (gen !== loadGen) return;
+          showError("Could not load jukeboks.png");
+        };
+        img.src = "jukeboks.png";
       }
 
       function loadFile(file) {
@@ -723,33 +985,50 @@
         img.src = url;
       }
 
+      function readSpinFromInputs() {
+        settings.spinX = Number(spinXInput.value);
+        settings.spinY = Number(spinYInput.value);
+        settings.spinZ = Number(spinZInput.value);
+        settings.preset = matchPreset();
+        presetInput.value = settings.preset;
+        syncLabels();
+      }
+
+      function applyPreset(name) {
+        var preset = PRESETS[name];
+        if (!preset) return;
+        settings.spinX = preset.spinX;
+        settings.spinY = preset.spinY;
+        settings.spinZ = preset.spinZ;
+        settings.preset = name;
+        applySpinToInputs();
+      }
+
       thicknessInput.addEventListener("input", function () {
         settings.thickness = Number(thicknessInput.value);
+        syncLabels();
         rebuild();
       });
-      speedInput.addEventListener("input", function () {
-        settings.speed = Number(speedInput.value);
+      presetInput.addEventListener("change", function () {
+        if (presetInput.value === "custom") {
+          settings.preset = "custom";
+          return;
+        }
+        applyPreset(presetInput.value);
       });
-      axisInput.addEventListener("change", function () {
-        settings.axis = axisInput.value;
-      });
-      reverseInput.addEventListener("change", function () {
-        settings.reverse = reverseInput.checked;
-      });
-      sideInput.addEventListener("input", function () {
-        sideColorLocked = true;
-        settings.side = sideInput.value;
-        sideMat.color.set(settings.side);
-      });
-      bgInput.addEventListener("input", function () {
-        settings.bg = bgInput.value;
-        applyBackground();
+      spinXInput.addEventListener("input", readSpinFromInputs);
+      spinYInput.addEventListener("input", readSpinFromInputs);
+      spinZInput.addEventListener("input", readSpinFromInputs);
+      backInput.addEventListener("change", function () {
+        settings.back = backInput.value;
+        applyBackTexture();
       });
       cutoffInput.addEventListener("input", function () {
         settings.cutoff = Number(cutoffInput.value);
+        syncLabels();
         if (sourceImage && !sideColorLocked) {
           settings.side = sampleSideColor(sourceImage, settings.cutoff);
-          sideInput.value = settings.side;
+          setSidePicker(settings.side);
         }
         rebuild();
       });
@@ -757,6 +1036,87 @@
         loadFile(fileInput.files && fileInput.files[0]);
         fileInput.value = "";
       });
+
+      panel.addEventListener("click", function (event) {
+        var btn = event.target.closest("[data-reset]");
+        if (!btn) return;
+        var which = btn.getAttribute("data-reset");
+        if (which === "image") {
+          fileInput.value = "";
+          sideColorLocked = false;
+          loadDefaultImage();
+        } else if (which === "thickness") {
+          settings.thickness = DEFAULTS.thickness;
+          thicknessInput.value = String(DEFAULTS.thickness);
+          syncLabels();
+          rebuild();
+        } else if (which === "preset") {
+          applyPreset(DEFAULTS.preset);
+        } else if (which === "spinX") {
+          settings.spinX = DEFAULTS.spinX;
+          settings.preset = matchPreset();
+          applySpinToInputs();
+        } else if (which === "spinY") {
+          settings.spinY = DEFAULTS.spinY;
+          settings.preset = matchPreset();
+          applySpinToInputs();
+        } else if (which === "spinZ") {
+          settings.spinZ = DEFAULTS.spinZ;
+          settings.preset = matchPreset();
+          applySpinToInputs();
+        } else if (which === "back") {
+          settings.back = DEFAULTS.back;
+          backInput.value = DEFAULTS.back;
+          applyBackTexture();
+        } else if (which === "side") {
+          sideColorLocked = false;
+          if (sourceImage) {
+            settings.side = sampleSideColor(sourceImage, settings.cutoff);
+            setSidePicker(settings.side);
+            sideMat.color.set(settings.side);
+          }
+        } else if (which === "bg") {
+          settings.bg = DEFAULTS.bg;
+          if (bgPicker) bgPicker.color.hexString = DEFAULTS.bg;
+          applyBackground();
+        } else if (which === "cutoff") {
+          settings.cutoff = DEFAULTS.cutoff;
+          cutoffInput.value = String(DEFAULTS.cutoff);
+          syncLabels();
+          if (sourceImage && !sideColorLocked) {
+            settings.side = sampleSideColor(sourceImage, settings.cutoff);
+            setSidePicker(settings.side);
+          }
+          rebuild();
+        }
+      });
+
+      if (window.iro) {
+        var pickerLayout = [
+          { component: iro.ui.Wheel },
+          { component: iro.ui.Slider, options: { sliderType: "value" } }
+        ];
+        sidePicker = new iro.ColorPicker("#side-picker", {
+          width: 148,
+          color: settings.side,
+          layout: pickerLayout
+        });
+        bgPicker = new iro.ColorPicker("#bg-picker", {
+          width: 148,
+          color: settings.bg,
+          layout: pickerLayout
+        });
+        sidePicker.on("color:change", function (color) {
+          if (applyingSide) return;
+          sideColorLocked = true;
+          settings.side = color.hexString;
+          sideMat.color.set(settings.side);
+        });
+        bgPicker.on("color:change", function (color) {
+          settings.bg = color.hexString;
+          applyBackground();
+        });
+      }
 
       var dragDepth = 0;
       window.addEventListener("dragenter", function (event) {
@@ -781,6 +1141,7 @@
       });
 
       applyBackground();
+      syncLabels();
 
       renderer.domElement.addEventListener("webglcontextlost", function (event) {
         event.preventDefault();
@@ -794,32 +1155,16 @@
         sessionStorage.removeItem("image-spinner-restored");
       }, 2000);
 
-      var loader = new Image();
-      loader.onload = function () {
-        if (loadGen !== 0) return;
-        useImage(loader, true);
-      };
-      loader.onerror = function () {
-        if (loadGen !== 0) return;
-        showError("Could not load jukeboks.png");
-      };
-      loader.src = "jukeboks.png";
+      loadDefaultImage();
 
       var last = performance.now();
       function frame(now) {
         var dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         if (block) {
-          var dir = settings.reverse ? -1 : 1;
-          var step = settings.speed * dir * dt;
-          if (settings.axis === "x") block.rotation.x += step;
-          else if (settings.axis === "z") block.rotation.z += step;
-          else if (settings.axis === "tumble") {
-            block.rotation.y += step;
-            block.rotation.x += step * 0.55;
-          } else {
-            block.rotation.y += step;
-          }
+          block.rotation.x += settings.spinX * dt;
+          block.rotation.y += settings.spinY * dt;
+          block.rotation.z += settings.spinZ * dt;
         }
         renderer.render(scene, camera);
         requestAnimationFrame(frame);
