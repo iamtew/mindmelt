@@ -6,7 +6,7 @@ Mind Melt is a catalog of looping animations in the browser. The docs landing pa
 
 ## Current state
 
-Docs site, manual, spec, and Justfile are in place. Melts: `docs/between-veils/` (WebGL1 shader, no library) and `docs/image-spinner/` (Three.js r188, silhouette extrusion of a PNG, hideable settings, iro.js color pickers). Landing page links to both. Three.js r188 is vendored in `docs/vendor/three/` (`three.module.js`, `three.core.js`, LICENSE). iro.js 5.5.2 is vendored in `docs/vendor/iro/` (`iro.min.js`, `iro.js`, LICENSE.txt). PixiJS is not in the tree yet. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
+Docs site, manual, spec, and Justfile are in place. Melts: `docs/between-veils/` (WebGL1 shader, no library) and `docs/image-spinner/` (Three.js r188, silhouette extrusion of a PNG, default `smiley.png`, hideable settings, iro.js color pickers). Landing page links to both. Three.js r188 is vendored in `docs/vendor/three/` (`three.module.js`, `three.core.js`, LICENSE). iro.js 5.5.2 is vendored in `docs/vendor/iro/` (`iro.min.js`, `iro.js`, LICENSE.txt). PixiJS is not in the tree yet. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
 
 ## Next
 
