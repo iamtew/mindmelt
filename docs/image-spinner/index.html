@@ -95,11 +95,12 @@
     #drop.on { display: flex; }
     #melt-error {
       position: fixed;
-      left: 1rem;
-      top: 1rem;
+      left: 0.75rem;
+      bottom: 0.75rem;
       margin: 0;
       color: var(--text);
       font: 16px sans-serif;
+      z-index: 2;
     }
   </style>
 </head>
@@ -629,6 +630,7 @@
         try {
           traced = contoursFromImage(sourceImage, settings.cutoff);
         } catch (err) {
+          disposeBlock();
           showError(err.message || err);
           return;
         }
@@ -752,20 +754,23 @@
         fileInput.value = "";
       });
 
+      var dragDepth = 0;
       window.addEventListener("dragenter", function (event) {
         event.preventDefault();
+        dragDepth++;
         dropEl.classList.add("on");
       });
       window.addEventListener("dragover", function (event) {
         event.preventDefault();
       });
       window.addEventListener("dragleave", function (event) {
-        if (event.target === document.documentElement || event.relatedTarget === null) {
-          dropEl.classList.remove("on");
-        }
+        event.preventDefault();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) dropEl.classList.remove("on");
       });
       window.addEventListener("drop", function (event) {
         event.preventDefault();
+        dragDepth = 0;
         dropEl.classList.remove("on");
         var file = event.dataTransfer && event.dataTransfer.files[0];
         loadFile(file);
