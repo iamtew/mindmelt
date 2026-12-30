@@ -6,7 +6,7 @@ Mind Melt is a catalog of looping animations in the browser. The docs landing pa
 
 ## Current state
 
-Docs site, manual, spec, and Justfile are in place. Melt: `docs/between-veils/` (WebGL1 shader, no library). Landing page links to it. PixiJS and Three.js are not in the tree. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt. `vitruvian-man` is decided, not built.
+Docs site, manual, spec, and Justfile are in place. Melts: `docs/between-veils/` (WebGL1 shader, no library) and `docs/vitruvian-man/` (Three.js body, PixiJS sheet). Landing page links to both. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
 
 ## Next
 
@@ -15,7 +15,7 @@ Docs site, manual, spec, and Justfile are in place. Melt: `docs/between-veils/` 
 - Vendor PixiJS, Three.js, and any other graphics library under `docs/vendor/` with its license file. Do not load them from a CDN.
 - Keep each animation smooth on an old PC and usable as an OBS browser source.
 
-`just docs` in `Justfile` already serves http://localhost:8000. Do not start a second server. No package manifest, no build step, and no per-melt page under `docs/md/`. There is no test suite. A graphics library goes in `docs/vendor/<library>/` with its license beside the copy, and only when that page needs it. Never a CDN. PixiJS and Three.js are not in the tree. Checklist: `.cursor/rules/melt.mdc`. Contract: `spec/spec.md`.
+`just docs` in `Justfile` already serves http://localhost:8000. Do not start a second server. No package manifest, no build step, and no per-melt page under `docs/md/`. There is no test suite. A graphics library goes in `docs/vendor/<library>/` with its license beside the copy, and only when that page needs it. Never a CDN. Three.js r188 lives in `docs/vendor/three/` (`three.module.js` and `three.core.js`). PixiJS 8.24.0 lives in `docs/vendor/pixi/pixi.min.js`. Checklist: `.cursor/rules/melt.mdc`. Contract: `spec/spec.md`.
 
 Build none of the four melts below until Mikael asks for that name. They are not part of Next. Keep their pictures separate.
 
@@ -109,9 +109,9 @@ Rejected. Do not bring these back:
 
 ## vitruvian-man
 
-Decided. Not built.
+Built.
 
-`docs/between-veils/` is already on the Melts list. A melt is one looping page at `docs/<name>/index.html`, linked from that section. This item is the melt `vitruvian-man`. PixiJS and Three.js are not in the tree. The only vendored library is marked in `docs/vendor/marked/`.
+`docs/vitruvian-man/index.html` is the loop. The landing page links to `vitruvian-man/`. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`.
 
 **A nude adult male on parchment. Square pose, then circle pose. Vitruvius ratios cycle on the sheet.**
 
