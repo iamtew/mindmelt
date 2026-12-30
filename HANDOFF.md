@@ -6,7 +6,7 @@ Mind Melt is a catalog of looping animations in the browser. The docs landing pa
 
 ## Current state
 
-Docs site, manual, spec, and Justfile are in place. Melt: `docs/between-veils/` (WebGL1 shader, no library). Landing page links to it. PixiJS and Three.js are not in the tree. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
+Docs site, manual, spec, and Justfile are in place. Melt: `docs/between-veils/` (WebGL1 shader, no library). Landing page links to it. PixiJS and Three.js are not in the tree. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt. `vitruvian-man` is decided, not built.
 
 ## Next
 
@@ -106,3 +106,30 @@ Rejected. Do not bring these back:
 - Crossing the arch, arriving, or traveling on into another world.
 - A river of light, a body leaving a room, or peeling horizons.
 - Controls, a manual page, or a package manifest.
+
+## vitruvian-man
+
+Decided. Not built.
+
+`docs/between-veils/` is already on the Melts list. A melt is one looping page at `docs/<name>/index.html`, linked from that section. This item is the melt `vitruvian-man`. PixiJS and Three.js are not in the tree. The only vendored library is marked in `docs/vendor/marked/`.
+
+**A nude adult male on parchment. Square pose, then circle pose. Vitruvius ratios cycle on the sheet.**
+
+- Meat Bag opens `http://localhost:8000/vitruvian-man/` or points an OBS browser source at that URL. The page loops by itself. No controls. Opaque parchment fill, full frame. Leonardo look: ink figure, circle, square, aged paper.
+- One loop is about 16 seconds: hold the square pose (feet together, arms out, height equals arm span), move to the circle pose (legs apart, arms raised, fingers and toes on the circle), hold, move back. The square and its section lines are strong in the square pose. The circle and its section lines are strong in the circle pose. They fade with the pose.
+- Three.js draws the body: a nude, anatomically correct adult male, with a face, ink-on-parchment. PixiJS draws the circle, the square, the section lines, and the labels. The camera stays mostly front-on, with a slow small sway so the 3D reads.
+- A short set of labels is on screen at once. Over the loop they cycle through the proportions written on Leonardo's Vitruvian Man sheet, his transcription of Vitruvius: 4 fingers = 1 palm, 4 palms = 1 foot, 6 palms = 1 cubit, 4 cubits = height, outspread arms = height, navel at the circle center, hairline to chin 1/10, chin to crown 1/8, chest to crown 1/6, chest to hairline 1/7, nipples to crown 1/4, shoulder width 1/4, elbow to fingertip 1/5, elbow to armpit 1/8, hand 1/10, genitals at mid-height, foot 1/7 as written on that sheet, sole to below knee 1/4, below knee to genitals 1/4, face thirds (chin to nose, hairline to brows, ear).
+- Reuse `.cursor/rules/melt.mdc`: `docs/vitruvian-man/index.html` and a Melts link in `docs/index.html`. Vendor PixiJS and Three.js under `docs/vendor/pixi/` and `docs/vendor/three/` with each license beside the copy. Load them from those paths. The trap is a CDN script, a heavy scanned mesh that stalls an old PC, a capsule mannequin instead of an anatomical body, a manual page, a package manifest, or a second server.
+
+**Files:** `docs/vitruvian-man/index.html` (the loop). `docs/index.html` (link to `vitruvian-man/`). `docs/vendor/pixi/` and `docs/vendor/three/` plus each license, because this page needs both. Not `spec/spec.md`. Not `docs/md/`. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vendor/marked/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
+
+**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/vitruvian-man/` and watch one ~16s loop: square pose, move, circle pose, move back to the square. Confirm the body is a nude adult male on opaque parchment, the square and circle swap strength with the pose, the camera stays mostly front-on with a small sway, and a short set of sheet labels cycles. Confirm `docs/index.html` links to `vitruvian-man/`. Confirm PixiJS and Three.js load from `docs/vendor/`, not a CDN. Do not start a second server.
+
+Rejected. Do not bring these back:
+
+- A still drawing, a stick figure, a clothed figure, or a proportion mannequin.
+- A full camera orbit, a locked still camera, a transparent OBS overlay, or a dark neon field.
+- All canon labels on screen at once, labels with no words, or classical Vitruvius foot 1/6 against the sheet's 1/7.
+- Circle and square both fully drawn the whole time, or both staying fixed with no fade.
+- Controls, a manual page, a package manifest, or a CDN.
+- Building `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold` as part of this item.
