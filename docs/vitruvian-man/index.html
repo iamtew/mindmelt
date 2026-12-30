@@ -277,7 +277,7 @@
       pecL.scale.set(1.2, 0.72, 0.5);
       pecL.position.set(-0.072, nipples - pelvis.position.y, 0.078);
       addInk(pecL, torso);
-      var pecR = pecL.clone();
+      var pecR = pecL.clone(false);
       pecR.position.x = 0.072;
       addInk(pecR, torso);
       var navel = meshFrom(new THREE.SphereGeometry(0.016, 8, 6));
@@ -287,7 +287,7 @@
       seatL.scale.set(1, 0.82, 0.78);
       seatL.position.set(-0.068, -0.03, -0.068);
       addInk(seatL, pelvis);
-      var seatR = seatL.clone();
+      var seatR = seatL.clone(false);
       seatR.position.x = 0.068;
       addInk(seatR, pelvis);
 
@@ -313,7 +313,7 @@
       earL.scale.set(0.32, 0.72, 0.42);
       earL.position.set(-headR * 0.9, -headR * 0.04, 0);
       addInk(earL, head);
-      var earR = earL.clone();
+      var earR = earL.clone(false);
       earR.position.x = headR * 0.9;
       addInk(earR, head);
 
@@ -333,7 +333,7 @@
       browL.scale.set(1.9, 0.32, 0.35);
       browL.position.set(-headR * 0.30, headR * 0.18, headR * 1.00);
       head.add(browL);
-      var browR = browL.clone();
+      var browR = browL.clone(false);
       browR.position.x = headR * 0.30;
       head.add(browR);
       var noseTip = meshFrom(new THREE.SphereGeometry(headR * 0.14, 10, 8));
@@ -621,9 +621,10 @@
         applyPose(fig, circle);
 
         // Mostly front-on. A small sway so the 3D reads.
-        var sway = t * 0.35;
-        camera.position.x = Math.sin(sway) * 0.18;
-        camera.position.y = 0.05 + Math.sin(sway * 0.7) * 0.05;
+        // One cycle per loop, so the wrap frame matches the start frame.
+        var turn = (t / LOOP) * Math.PI * 2;
+        camera.position.x = Math.sin(turn) * 0.18;
+        camera.position.y = 0.05 + Math.sin(turn) * 0.05;
         camera.lookAt(0, 0.04, 0);
 
         renderer.render(scene, camera);
