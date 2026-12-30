@@ -600,14 +600,19 @@
       window.addEventListener("resize", resize);
       resize();
 
-      bodyCanvas.addEventListener("webglcontextlost", function (event) {
-        event.preventDefault();
-      });
-      bodyCanvas.addEventListener("webglcontextrestored", function () {
-        if (sessionStorage.getItem("vitruvian-man-restored")) return;
-        sessionStorage.setItem("vitruvian-man-restored", "1");
-        location.reload();
-      });
+      // Either canvas can lose WebGL. Reload once; a second loss inside 2s stops.
+      function watchContext(canvas) {
+        canvas.addEventListener("webglcontextlost", function (event) {
+          event.preventDefault();
+        });
+        canvas.addEventListener("webglcontextrestored", function () {
+          if (sessionStorage.getItem("vitruvian-man-restored")) return;
+          sessionStorage.setItem("vitruvian-man-restored", "1");
+          location.reload();
+        });
+      }
+      watchContext(bodyCanvas);
+      watchContext(inkCanvas);
       setTimeout(function () {
         sessionStorage.removeItem("vitruvian-man-restored");
       }, 2000);
@@ -616,70 +621,74 @@
       var circleR = 0.609 * H;
 
       function frame(now) {
-        var t = ((now - startMs) / 1000) % LOOP;
-        var circle = circleAmount(t);
-        applyPose(fig, circle);
+        try {
+          var t = ((now - startMs) / 1000) % LOOP;
+          var circle = circleAmount(t);
+          applyPose(fig, circle);
 
-        // Mostly front-on. A small sway so the 3D reads.
-        // One cycle per loop, so the wrap frame matches the start frame.
-        var turn = (t / LOOP) * Math.PI * 2;
-        camera.position.x = Math.sin(turn) * 0.18;
-        camera.position.y = 0.05 + Math.sin(turn) * 0.05;
-        camera.lookAt(0, 0.04, 0);
+          // Mostly front-on. A small sway so the 3D reads.
+          // One cycle per loop, so the wrap frame matches the start frame.
+          var turn = (t / LOOP) * Math.PI * 2;
+          camera.position.x = Math.sin(turn) * 0.18;
+          camera.position.y = 0.05 + Math.sin(turn) * 0.05;
+          camera.lookAt(0, 0.04, 0);
 
-        renderer.render(scene, camera);
+          renderer.render(scene, camera);
 
-        var squareA = 0.16 + 0.84 * (1 - circle);
-        var circleA = 0.16 + 0.84 * circle;
-        squareG.clear();
-        circleG.clear();
+          var squareA = 0.16 + 0.84 * (1 - circle);
+          var circleA = 0.16 + 0.84 * circle;
+          squareG.clear();
+          circleG.clear();
 
-        var s0 = toScreen(-1, 1, 0);
-        var s1 = toScreen(1, 1, 0);
-        var s2 = toScreen(1, -1, 0);
-        var s3 = toScreen(-1, -1, 0);
-        strokePoly(squareG, [s0, s1, s2, s3, s0], 2.2, squareA);
+          var s0 = toScreen(-1, 1, 0);
+          var s1 = toScreen(1, 1, 0);
+          var s2 = toScreen(1, -1, 0);
+          var s3 = toScreen(-1, -1, 0);
+          strokePoly(squareG, [s0, s1, s2, s3, s0], 2.2, squareA);
 
-        var ys = [crown, hairline, browY, noseY, chin, chest, nipples, navelY, groin, knee, sole];
-        for (var i = 0; i < ys.length; i++) {
-          strokePoly(squareG, [toScreen(-1, ys[i], 0), toScreen(1, ys[i], 0)], 1.1, squareA * 0.85);
-        }
-        strokePoly(squareG, [toScreen(0, 1, 0), toScreen(0, -1, 0)], 1.1, squareA * 0.7);
-        strokePoly(squareG, [toScreen(-0.5, 1, 0), toScreen(-0.5, -1, 0)], 1.0, squareA * 0.55);
-        strokePoly(squareG, [toScreen(0.5, 1, 0), toScreen(0.5, -1, 0)], 1.0, squareA * 0.55);
-
-        var circ = [];
-        for (var k = 0; k <= 64; k++) {
-          var a = (k / 64) * Math.PI * 2;
-          circ.push(toScreen(Math.cos(a) * circleR, navelY + Math.sin(a) * circleR, 0));
-        }
-        strokePoly(circleG, circ, 2.2, circleA);
-        strokePoly(circleG, [toScreen(-circleR, navelY, 0), toScreen(circleR, navelY, 0)], 1.1, circleA * 0.8);
-        strokePoly(circleG, [toScreen(0, navelY + circleR, 0), toScreen(0, navelY - circleR, 0)], 1.1, circleA * 0.8);
-        strokePoly(circleG, [toScreen(-circleR * 0.7, navelY - circleR * 0.7, 0), toScreen(circleR * 0.7, navelY + circleR * 0.7, 0)], 1.0, circleA * 0.45);
-        strokePoly(circleG, [toScreen(-circleR * 0.7, navelY + circleR * 0.7, 0), toScreen(circleR * 0.7, navelY - circleR * 0.7, 0)], 1.0, circleA * 0.45);
-
-        // Three labels at a time. The set walks the sheet over the loop.
-        var slot = Math.floor((t / LOOP) * LABELS.length);
-        var fade = 0.62 + 0.38 * Math.sin(((t / LOOP) * LABELS.length % 1) * Math.PI);
-        var spots = [
-          { x: 0.035, y: 0.06 },
-          { x: 0.035, y: 0.90 },
-          { x: 0.58, y: 0.06 }
-        ];
-        if (slot !== lastSlot) {
-          lastSlot = slot;
-          for (var n = 0; n < 3; n++) {
-            labels[n].text = LABELS[(slot + n * 7) % LABELS.length];
+          var ys = [crown, hairline, browY, noseY, chin, chest, nipples, navelY, groin, knee, sole];
+          for (var i = 0; i < ys.length; i++) {
+            strokePoly(squareG, [toScreen(-1, ys[i], 0), toScreen(1, ys[i], 0)], 1.1, squareA * 0.85);
           }
-        }
-        for (var m = 0; m < 3; m++) {
-          labels[m].alpha = fade;
-          labels[m].x = spots[m].x * pixi.screen.width;
-          labels[m].y = spots[m].y * pixi.screen.height;
-        }
+          strokePoly(squareG, [toScreen(0, 1, 0), toScreen(0, -1, 0)], 1.1, squareA * 0.7);
+          strokePoly(squareG, [toScreen(-0.5, 1, 0), toScreen(-0.5, -1, 0)], 1.0, squareA * 0.55);
+          strokePoly(squareG, [toScreen(0.5, 1, 0), toScreen(0.5, -1, 0)], 1.0, squareA * 0.55);
 
-        requestAnimationFrame(frame);
+          var circ = [];
+          for (var k = 0; k <= 64; k++) {
+            var a = (k / 64) * Math.PI * 2;
+            circ.push(toScreen(Math.cos(a) * circleR, navelY + Math.sin(a) * circleR, 0));
+          }
+          strokePoly(circleG, circ, 2.2, circleA);
+          strokePoly(circleG, [toScreen(-circleR, navelY, 0), toScreen(circleR, navelY, 0)], 1.1, circleA * 0.8);
+          strokePoly(circleG, [toScreen(0, navelY + circleR, 0), toScreen(0, navelY - circleR, 0)], 1.1, circleA * 0.8);
+          strokePoly(circleG, [toScreen(-circleR * 0.7, navelY - circleR * 0.7, 0), toScreen(circleR * 0.7, navelY + circleR * 0.7, 0)], 1.0, circleA * 0.45);
+          strokePoly(circleG, [toScreen(-circleR * 0.7, navelY + circleR * 0.7, 0), toScreen(circleR * 0.7, navelY - circleR * 0.7, 0)], 1.0, circleA * 0.45);
+
+          // Three labels at a time. The set walks the sheet over the loop.
+          var slot = Math.floor((t / LOOP) * LABELS.length);
+          var fade = 0.62 + 0.38 * Math.sin(((t / LOOP) * LABELS.length % 1) * Math.PI);
+          var spots = [
+            { x: 0.035, y: 0.06 },
+            { x: 0.035, y: 0.90 },
+            { x: 0.58, y: 0.06 }
+          ];
+          if (slot !== lastSlot) {
+            lastSlot = slot;
+            for (var n = 0; n < 3; n++) {
+              labels[n].text = LABELS[(slot + n * 7) % LABELS.length];
+            }
+          }
+          for (var m = 0; m < 3; m++) {
+            labels[m].alpha = fade;
+            labels[m].x = spots[m].x * pixi.screen.width;
+            labels[m].y = spots[m].y * pixi.screen.height;
+          }
+
+          requestAnimationFrame(frame);
+        } catch (err) {
+          showError(err && err.message ? err.message : err);
+        }
       }
       requestAnimationFrame(frame);
     }
