@@ -1,6 +1,6 @@
 # Overview
 
-Mind Melt is a catalog of looping animations in the browser. The landing page lists every melt. Each melt is one subdirectory with one looping animation.
+Mind Melt is a catalog of looping animations in the browser. The landing page lists catalog melts. A melt marked work-in-progress stays at its URL and is left off that list. Each melt is one subdirectory with one looping animation.
 
 Animations should stay smooth on an old PC. Each melt's page can be used as an OBS browser source.
 

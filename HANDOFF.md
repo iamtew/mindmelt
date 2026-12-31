@@ -4,16 +4,16 @@ Read this file at the start of a session. A unit is not done until this file mat
 
 ## Goal
 
-Mind Melt is a catalog of looping animations in the browser. The docs landing page lists them. Each melt is a subdirectory with one looping animation. PixiJS, Three.js, and other graphics libraries are vendored in the repo, not loaded from a CDN. Animations must stay performant on an old PC and work as an OBS browser source.
+Mind Melt is a catalog of looping animations in the browser. The docs landing page lists catalog melts. A work-in-progress melt stays at its URL and is left off that list. Each melt is a subdirectory with one looping animation. PixiJS, Three.js, and other graphics libraries are vendored in the repo, not loaded from a CDN. Animations must stay performant on an old PC and work as an OBS browser source.
 
 ## Current state
 
-Docs site, manual, spec, and Justfile are in place. Melts: `docs/between-veils/` (WebGL1 shader, no library), `docs/vitruvian-man/` (Three.js body, PixiJS sheet), and `docs/folded-rush/` (Three.js corridor, PixiJS fold and fog). Landing page links to all three. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
+Docs site, manual, spec, and Justfile are in place. Catalog melts on the landing page: `docs/between-veils/` (WebGL1 shader, no library) and `docs/folded-rush/` (Three.js corridor, PixiJS fold and fog). `docs/vitruvian-man/` (Three.js body, PixiJS sheet) is work-in-progress: the page stays at `vitruvian-man/`, and the landing page leaves it off the Melts list. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
 
 ## Next
 
 - Add each melt as a subdirectory of `docs/` with a looping `index.html`.
-- List every melt on the landing page.
+- List catalog melts on the landing page. Leave a work-in-progress melt off that list.
 - Vendor PixiJS, Three.js, and any other graphics library under `docs/vendor/` with its license file. Do not load them from a CDN.
 - Keep each animation smooth on an old PC and usable as an OBS browser source.
 
@@ -111,9 +111,9 @@ Rejected. Do not bring these back:
 
 ## vitruvian-man
 
-Built. Live-checked.
+Work-in-progress. Off the landing page. Page stays at `vitruvian-man/`.
 
-`docs/vitruvian-man/index.html` is the loop. The landing page links to `vitruvian-man/`. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`.
+`docs/vitruvian-man/index.html` is the loop. The landing page does not link to it. A comment in `docs/index.html` notes the work-in-progress page. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. Meat Bag is still working on the picture.
 
 **A nude adult male on parchment. Square pose, then circle pose. Vitruvius ratios cycle on the sheet.**
 
@@ -121,11 +121,11 @@ Built. Live-checked.
 - One loop is about 16 seconds: hold the square pose (feet together, arms out, height equals arm span), move to the circle pose (legs apart, arms raised, fingers and toes on the circle), hold, move back. The square and its section lines are strong in the square pose. The circle and its section lines are strong in the circle pose. They fade with the pose.
 - Three.js draws the body: a nude, anatomically correct adult male, with a face, ink-on-parchment. PixiJS draws the circle, the square, the section lines, and the labels. The camera stays mostly front-on, with a slow small sway so the 3D reads.
 - A short set of labels is on screen at once. Over the loop they cycle through the proportions written on Leonardo's Vitruvian Man sheet, his transcription of Vitruvius: 4 fingers = 1 palm, 4 palms = 1 foot, 6 palms = 1 cubit, 4 cubits = height, outspread arms = height, navel at the circle center, hairline to chin 1/10, chin to crown 1/8, chest to crown 1/6, chest to hairline 1/7, nipples to crown 1/4, shoulder width 1/4, elbow to fingertip 1/5, elbow to armpit 1/8, hand 1/10, genitals at mid-height, foot 1/7 as written on that sheet, sole to below knee 1/4, below knee to genitals 1/4, face thirds (chin to nose, hairline to brows, ear).
-- Reuse `.cursor/rules/melt.mdc`: `docs/vitruvian-man/index.html` and a Melts link in `docs/index.html`. Vendor PixiJS and Three.js under `docs/vendor/pixi/` and `docs/vendor/three/` with each license beside the copy. Load them from those paths. The trap is a CDN script, a heavy scanned mesh that stalls an old PC, a capsule mannequin instead of an anatomical body, a manual page, a package manifest, or a second server.
+- Reuse `.cursor/rules/melt.mdc` for the page. Vendor PixiJS and Three.js under `docs/vendor/pixi/` and `docs/vendor/three/` with each license beside the copy. Load them from those paths. The trap is putting it back on the landing list before Meat Bag says it is ready, a CDN script, a heavy scanned mesh that stalls an old PC, a capsule mannequin instead of an anatomical body, a manual page, a package manifest, or a second server.
 
-**Files:** `docs/vitruvian-man/index.html` (the loop). `docs/index.html` (link to `vitruvian-man/`). `docs/vendor/pixi/` and `docs/vendor/three/` plus each license, because this page needs both. Not `spec/spec.md`. Not `docs/md/`. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vendor/marked/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
+**Files:** `docs/vitruvian-man/index.html` (the loop). `docs/index.html` (comment only; no Melts link). `docs/vendor/pixi/` and `docs/vendor/three/` plus each license, because this page needs both. `spec/spec.md` and `docs/md/` now allow a work-in-progress melt to stay off the landing list. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vendor/marked/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
 
-**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/vitruvian-man/` and watch one ~16s loop: square pose, move, circle pose, move back to the square. Confirm the body is a nude adult male on opaque parchment, the square and circle swap strength with the pose, the camera stays mostly front-on with a small sway, and a short set of sheet labels cycles. Confirm `docs/index.html` links to `vitruvian-man/`. Confirm PixiJS and Three.js load from `docs/vendor/`, not a CDN. Do not start a second server.
+**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/` and confirm the Melts list has no `vitruvian-man/` link. Load `http://localhost:8000/vitruvian-man/` and confirm the page still plays. Do not start a second server.
 
 Rejected. Do not bring these back:
 
@@ -168,3 +168,4 @@ Rejected. Do not bring these back:
 ## Session notes
 
 - 2026-12-31: Meat Bag marked `vitruvian-man` live check passed. Built `folded-rush` after the picture interview. Files: `docs/folded-rush/index.html`, `docs/index.html`. Trap: negative loop time on the first rAF frame.
+- 2026-12-31: Meat Bag called `vitruvian-man` weak and asked to hide it. Landing list no longer links to it. Comment in `docs/index.html` notes work-in-progress. Page still at `docs/vitruvian-man/`. Spec and manual now allow a work-in-progress melt off the landing list. Trap: putting the Melts link back before Meat Bag says it is ready.
