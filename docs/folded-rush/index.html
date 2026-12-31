@@ -37,6 +37,11 @@
       width: 1.1rem;
       height: 1.1rem;
     }
+    .reset .icon {
+      --icon: url("../vendor/tabler-icons/restore.svg");
+      width: 0.95rem;
+      height: 0.95rem;
+    }
     #chrome {
       position: fixed;
       right: 0.85rem;
@@ -61,24 +66,23 @@
       bottom: 2.9rem;
       z-index: 3;
       width: 18.5rem;
-      padding: 0.85rem 0.95rem 1rem;
-      color: #d7e7f2;
-      font: 12px/1.4 "Segoe UI", sans-serif;
-      pointer-events: none;
+      padding: 0.75rem 0.85rem 0.9rem;
+      background: #0a0908;
+      border: 1px solid #3a3630;
+      color: #c8c2b4;
+      font: 13px/1.35 "Segoe UI", sans-serif;
     }
-    #menu header, #menu label, #close { pointer-events: auto; }
     #menu header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 6.4rem;
+      margin-bottom: 0.7rem;
     }
     #menu h1 {
       margin: 0;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
     }
     #close {
       margin: 0;
@@ -88,27 +92,45 @@
       color: inherit;
       cursor: pointer;
     }
-    #menu label {
+    .range-control {
       display: grid;
-      grid-template-columns: 3.4rem 1fr 2.6rem;
-      align-items: center;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
       gap: 0.45rem;
-      margin-top: 0.55rem;
+      margin-top: 0.65rem;
     }
-    #menu output {
-      text-align: right;
-      color: #9fd4ea;
-      font-variant-numeric: tabular-nums;
+    .range-label {
+      display: block;
+      margin-bottom: 0.2rem;
     }
     #menu input[type="range"] {
       width: 100%;
       margin: 0;
-      accent-color: #7ad4f0;
-      background: transparent;
+      accent-color: #c8c2b4;
       cursor: pointer;
     }
     #menu .bipolar input[type="range"] {
-      background: linear-gradient(#9fd4ea, #9fd4ea) center / 2px 0.7rem no-repeat;
+      background: linear-gradient(#8d877c, #8d877c) center / 2px 0.7rem no-repeat;
+    }
+    .range-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.2rem;
+      min-width: 2.6rem;
+    }
+    #menu output {
+      color: #c8c2b4;
+      font-variant-numeric: tabular-nums;
+    }
+    .reset {
+      width: 1.45rem;
+      height: 1.45rem;
+      padding: 0;
+      border: 1px solid #3a3630;
+      background: #0a0908;
+      color: #c8c2b4;
+      cursor: pointer;
     }
   </style>
   <script type="importmap">
@@ -137,10 +159,46 @@
         <span class="icon" aria-hidden="true"></span>
       </button>
     </header>
-    <label class="bipolar">speed <input id="speed" type="range" min="-100" max="100" value="0" step="1"> <output id="speed-out">120</output></label>
-    <label>fold <input id="fold" type="range" min="0" max="100" value="100" step="1"> <output id="fold-out">1.00</output></label>
-    <label>spin <input id="spin" type="range" min="0" max="200" value="100" step="1"> <output id="spin-out">1.00</output></label>
-    <label>sway <input id="sway" type="range" min="0" max="200" value="100" step="1"> <output id="sway-out">1.00</output></label>
+    <div class="range-control bipolar">
+      <div>
+        <label class="range-label" for="speed">speed</label>
+        <input id="speed" type="range" min="-100" max="100" value="0" step="1">
+      </div>
+      <div class="range-meta">
+        <button class="reset" type="button" data-reset="speed" aria-label="Reset speed" title="Reset speed"><span class="icon" aria-hidden="true"></span></button>
+        <output id="speed-out">120</output>
+      </div>
+    </div>
+    <div class="range-control">
+      <div>
+        <label class="range-label" for="fold">fold</label>
+        <input id="fold" type="range" min="0" max="100" value="100" step="1">
+      </div>
+      <div class="range-meta">
+        <button class="reset" type="button" data-reset="fold" aria-label="Reset fold" title="Reset fold"><span class="icon" aria-hidden="true"></span></button>
+        <output id="fold-out">1.00</output>
+      </div>
+    </div>
+    <div class="range-control">
+      <div>
+        <label class="range-label" for="spin">spin</label>
+        <input id="spin" type="range" min="0" max="200" value="100" step="1">
+      </div>
+      <div class="range-meta">
+        <button class="reset" type="button" data-reset="spin" aria-label="Reset spin" title="Reset spin"><span class="icon" aria-hidden="true"></span></button>
+        <output id="spin-out">1.00</output>
+      </div>
+    </div>
+    <div class="range-control">
+      <div>
+        <label class="range-label" for="sway">sway</label>
+        <input id="sway" type="range" min="0" max="200" value="100" step="1">
+      </div>
+      <div class="range-meta">
+        <button class="reset" type="button" data-reset="sway" aria-label="Reset sway" title="Reset sway"><span class="icon" aria-hidden="true"></span></button>
+        <output id="sway-out">1.00</output>
+      </div>
+    </div>
   </div>
   <script type="module">
     // Corridor rush with mechanical morphs. Five phases, 12s each.
@@ -523,6 +581,7 @@
     // Internal clock. Center speed is 120bpm, which is 1x.
     // The slow half of the slider moves at 1x. The fast half moves at 1.5x.
     var settings = { speed: 0, fold: 1, spin: 1, sway: 1 };
+    var defaults = { speed: 0, fold: 100, spin: 100, sway: 100 };
 
     function speedFromSlider(value) {
       var s = clamp(value / 100, -1, 1);
@@ -564,6 +623,13 @@
       close.addEventListener("click", closeMenu);
       ["speed", "fold", "spin", "sway"].forEach(function (id) {
         document.getElementById(id).addEventListener("input", readSettings);
+      });
+      document.querySelectorAll("[data-reset]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          var id = button.getAttribute("data-reset");
+          document.getElementById(id).value = String(defaults[id]);
+          readSettings();
+        });
       });
       readSettings();
     }
@@ -635,71 +701,6 @@
         }
       });
       sprite.filters = [foldFilter];
-
-      // Menu chrome is drawn on the same Pixi stage as the fold.
-      // The preview is the Three.js corridor, folded again in miniature.
-      var menuUi = new PIXI.Container();
-      menuUi.visible = false;
-      var menuPanel = new PIXI.Graphics();
-      var menuPreview = new PIXI.Sprite(sceneTex);
-      var menuRings = new PIXI.Graphics();
-      var previewFilter = new PIXI.Filter({
-        glProgram: PIXI.GlProgram.from({
-          vertex: pixiVert,
-          fragment: pixiFrag
-        }),
-        resources: {
-          meltUniforms: {
-            uFold: { value: 0.55, type: "f32" },
-            uMode: { value: 0, type: "f32" },
-            uAspect: { value: 2.4, type: "f32" }
-          }
-        }
-      });
-      menuPreview.filters = [previewFilter];
-      menuUi.addChild(menuPanel);
-      menuUi.addChild(menuPreview);
-      menuUi.addChild(menuRings);
-      pixi.stage.addChild(menuUi);
-
-      function drawMenu(viewW, viewH, tint, animT, burst) {
-        var menuEl = document.getElementById("menu");
-        var open = document.body.classList.contains("menu-on") && !document.documentElement.classList.contains("obs");
-        menuUi.visible = open;
-        if (!open) return;
-        var rect = menuEl.getBoundingClientRect();
-        var x = rect.left;
-        var y = rect.top;
-        var w = rect.width;
-        var h = rect.height;
-        var col = ((tint[0] * 255) << 16) | ((tint[1] * 255) << 8) | (tint[2] * 255);
-        menuPanel.clear();
-        menuPanel.roundRect(x, y, w, h, 10);
-        menuPanel.fill({ color: 0x05070c, alpha: 0.78 });
-        menuPanel.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 10);
-        menuPanel.stroke({ width: 1.5, color: col, alpha: 0.9 });
-        menuPanel.roundRect(x + 5, y + 5, w - 10, h - 10, 7);
-        menuPanel.stroke({ width: 1, color: col, alpha: 0.28 });
-        var px = x + 12;
-        var py = y + 34;
-        var pw = w - 24;
-        var ph = 78;
-        menuPreview.x = px;
-        menuPreview.y = py;
-        menuPreview.width = pw;
-        menuPreview.height = ph;
-        previewFilter.resources.meltUniforms.uniforms.uFold = 0.35 + 0.5 * burst;
-        previewFilter.resources.meltUniforms.uniforms.uMode = Math.floor(animT / PHASE) % 2;
-        menuRings.clear();
-        var cx = x + w * 0.5;
-        var cy = py + ph * 0.5;
-        menuRings.circle(cx, cy, 18 + Math.sin(animT * 1.7) * 2);
-        menuRings.stroke({ width: 1.2, color: col, alpha: 0.85 });
-        menuRings.circle(cx, cy, 28 + Math.cos(animT * 1.1) * 2);
-        menuRings.stroke({ width: 1, color: col, alpha: 0.4 });
-        void viewW;
-        void viewH;
-      }
 
       var lastW = 0;
       var lastH = 0;
@@ -840,7 +841,6 @@
           var uniforms = foldFilter.resources.meltUniforms.uniforms;
           uniforms.uFold = burst;
           uniforms.uMode = id % 2;
-          drawMenu(lastW, lastH, tint, t, burst);
         } catch (err) {
           showError(err && err.message ? err.message : err);
         }

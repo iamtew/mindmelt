@@ -176,24 +176,25 @@ Built. Live check unconfirmed.
 
 `docs/folded-rush/` is already on the Melts list and live-checked. This item adds a settings menu and a global speed clock to that melt. Audio sync is out. A browser page cannot hear a playback device, and Meat Bag rejected that path.
 
-**A Pixi settings panel, an internal clock, and sliders that change the rush.**
+**An ink settings panel, an internal clock, and sliders that change the rush.**
 
 - Meat Bag opens `http://localhost:8000/folded-rush/`. The melt still loops by itself. The cog is visible in the corner from the start so it can be clicked. Clicking the cog or double-clicking the background opens the menu. Close with the menu close icon. In an OBS browser source the cog and menu stay hidden.
 - The cog sits in the bottom right, about `1.5rem`, blended into the melt with `mix-blend-mode: overlay`.
-- The menu is drawn on the Pixi stage: a dark panel, phase-colored rings, and a folded preview of the Three.js corridor. HTML sliders sit on that panel.
+- The menu is a dark panel with a hairline border. Each control is a label, a slider, the current value, and a reset button. There is no preview.
 - Speed is a bipolar slider centered on 120bpm. Full left is 60bpm. Full right is 210bpm. The slow half moves at 1x. The fast half moves at 1.5x. Speed scales the whole animation clock. A change accumulates time, so the pose does not jump.
-- Fold, spin, and sway scale the fold burst, the ring and solid turns, and the camera sway. Defaults keep the original look.
+- Fold, spin, and sway scale the fold burst, the ring and solid turns, and the camera sway. Defaults keep the original look. Reset puts that one control back to its default.
 - The page does not capture audio, list audio devices, or open a permission prompt.
-- Tabler `settings.svg` and `x.svg` stay in `docs/vendor/tabler-icons/`. The trap is a CDN script, chrome left visible on the default OBS URL, audio capture, a speed change that resets the clock, or a second server.
+- Tabler `settings.svg`, `x.svg`, and `restore.svg` stay in `docs/vendor/tabler-icons/`. The trap is a CDN script, chrome left visible on the default OBS URL, audio capture, a menu preview, a speed change that resets the clock, or a second server.
 
-**Files:** `docs/folded-rush/index.html` (menu, speed clock, look sliders). Not `docs/index.html`. Not `spec/spec.md`. Not `docs/md/`. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vitruvian-man/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
+**Files:** `docs/folded-rush/index.html` (menu, speed clock, look sliders). `docs/vendor/tabler-icons/restore.svg`. Not `docs/index.html`. Not `spec/spec.md`. Not `docs/md/`. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vitruvian-man/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
 
-**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and confirm the overlay-blended cog is visible in the bottom right. Click it to open the menu. Confirm the preview shows the corridor. Move speed to the left, center, and right: the labels read 60, 120, and 210, and the rush slows or speeds without a jump. Move fold to 0: the burst stays off. Confirm Tabler loads from `docs/vendor/`, not a CDN. Do not start a second server.
+**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and confirm the overlay-blended cog is visible in the bottom right. Click it to open the menu. Confirm there is no preview. Move speed to the left, center, and right: the labels read 60, 120, and 210, and the rush slows or speeds without a jump. Move fold to 0, then press its reset: fold returns to 1.00. Confirm Tabler loads from `docs/vendor/`, not a CDN. Do not start a second server.
 
-Live check: open `http://localhost:8000/folded-rush/`, confirm the overlay cog is visible and clickable, open the menu, and move speed, fold, spin, and sway while watching the rush.
+Live check: open `http://localhost:8000/folded-rush/`, confirm the overlay cog is visible and clickable, open the menu, move speed, fold, spin, and sway, then reset each control.
 
 Rejected. Do not bring these back:
 
+- A menu preview of the corridor.
 - Audio capture, an output-device picker, a microphone prompt, or a screen-share dialog.
 - A microphone-only default, or reading the OBS mixer.
 - Chrome visible in an OBS browser source.
@@ -219,3 +220,4 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag said clicking audio did nothing and the device list never appeared. `fillDevices` hid the list when `enumerateDevices` returned outputs with an empty `deviceId`. The list now always renders. File: `docs/folded-rush/index.html`. Trap: hiding `#devices` when the filtered list is empty.
 - 2026-12-31: Meat Bag saw only `output 1` and asked why the page cannot listen to audio-output devices. Edge hides device labels until media permission is granted. The menu now asks for that permission, then lists `audiooutput` names. `getUserMedia` and Web Audio still cannot capture an `audiooutput` device. File: `docs/folded-rush/index.html`. Trap: treating a blank `audiooutput` label as the device name.
 - 2026-12-31: Meat Bag dropped audio sync. A page cannot hear Speakers, and the retries wasted the session. `folded-rush-music` is now `folded-rush-settings`. Audio capture, the device list, and the beat hits are gone. The menu draws a Pixi panel and a folded preview of the Three.js corridor. Speed is bipolar around 120bpm: left 60, right 210. Fold, spin, and sway change the rush. File: `docs/folded-rush/index.html`. Trap: resetting animation time when speed changes, and leaving the old audio permission prompt in the menu. Live check still open: move the sliders and watch the rush.
+- 2026-12-31: Meat Bag said the settings menu was jacked. The corridor preview left a hole in the panel. The preview is gone. Each control now has a reset button, the same job as the Sesh Helpers restore button. File: `docs/folded-rush/index.html`. Icon: `docs/vendor/tabler-icons/restore.svg`. Trap: leaving the preview margin in the menu after the preview is removed. Live check still open: move the sliders, reset them, and watch the rush.
