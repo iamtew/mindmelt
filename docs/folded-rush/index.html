@@ -138,7 +138,7 @@
     </header>
     <button id="audio-toggle" type="button">audio off</button>
     <div id="devices" hidden></div>
-    <p id="audio-note">Pick the output you listen on. The browser asks for permission on a click.</p>
+    <p id="audio-note">Pick the output you listen on.</p>
   </div>
   <script type="module">
     // Corridor rush with mechanical morphs. Five phases, 12s each.
@@ -629,7 +629,7 @@
 
     function outputDevices(devices) {
       return devices.filter(function (d) {
-        return d.kind === "audiooutput" && d.label && d.deviceId && d.deviceId !== "communications";
+        return d.kind === "audiooutput" && d.deviceId && d.deviceId !== "communications";
       });
     }
 
@@ -668,26 +668,13 @@
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "device";
-        btn.textContent = d.label;
+        btn.textContent = d.label || "output";
         btn.setAttribute("aria-pressed", d.deviceId === chosenDevice ? "true" : "false");
         btn.addEventListener("click", function () {
           startAudio(d.deviceId, d.kind);
         });
         box.appendChild(btn);
       });
-    }
-
-    async function unlockDevices() {
-      // Labels stay blank until the page has asked once. Stop that stream
-      // before opening the chosen capture device.
-      var stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false
-        }
-      });
-      stream.getTracks().forEach(function (track) { track.stop(); });
     }
 
     async function openCapture(deviceId) {
@@ -714,7 +701,6 @@
       var note = document.getElementById("audio-note");
       try {
         stopAudio();
-        await unlockDevices();
         var devices = await navigator.mediaDevices.enumerateDevices();
         var outputs = outputDevices(devices);
         var chosen = null;
@@ -774,11 +760,14 @@
           stopAudio();
           setSpeaker(false);
           toggle.textContent = "audio off";
-          document.getElementById("audio-note").textContent = "Pick the output you listen on. The browser asks for permission on a click.";
+          document.getElementById("audio-note").textContent = "Pick the output you listen on.";
           beatInterval = 60 / BPM;
           return;
         }
-        startAudio(chosenDevice, "audiooutput");
+        if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+          navigator.mediaDevices.enumerateDevices().then(fillDevices);
+        }
+        document.getElementById("audio-note").textContent = "Pick the output you listen on.";
       });
     }
 
@@ -859,16 +848,21 @@
         canvas.style.height = "100%";
       }
       function resize() {
-        // Size from the window. A canvas left at the default 300x150 stays a
-        // small patch if clientWidth is read before the page fills the frame.
-        var w = Math.max(1, window.innerWidth);
-        var h = Math.max(1, window.innerHeight);
-        if (w === lastW && h === lastH && sceneCanvas.width === w && meltCanvas.width === w) return;
-        lastW = w;
-        lastH = h;
+        // Keep the drawing buffer the same size as the displayed canvas.
+        // A 300x150 buffer stretched across the window looks super zoomed.
         fillCanvas(sceneCanvas);
         fillCanvas(meltCanvas);
+        var w = Math.max(1, meltCanvas.clientWidth || window.innerWidth);
+        var h = Math.max(1, meltCanvas.clientHeight || window.innerHeight);
+        if (w === lastW && h === lastH && sceneCanvas.width === w && sceneCanvas.height === h && meltCanvas.width === w && meltCanvas.height === h) return;
+        lastW = w;
+        lastH = h;
         renderer.setSize(w, h, false);
+        // Pixi skips resize when its cached size is unchanged, even if the
+        // canvas buffer was reset. Nudge the size so the buffer matches again.
+        if (meltCanvas.width !== w || meltCanvas.height !== h) {
+          pixi.renderer.resize(Math.max(1, w - 1), h);
+        }
         pixi.renderer.resize(w, h);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
