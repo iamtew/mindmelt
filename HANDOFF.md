@@ -8,7 +8,7 @@ Mind Melt is a catalog of looping animations in the browser. The docs landing pa
 
 ## Current state
 
-Docs site, manual, spec, and Justfile are in place. Melts: `docs/between-veils/` (WebGL1 shader, no library) and `docs/vitruvian-man/` (Three.js body, PixiJS sheet). Landing page links to both. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
+Docs site, manual, spec, and Justfile are in place. Melts: `docs/between-veils/` (WebGL1 shader, no library), `docs/vitruvian-man/` (Three.js body, PixiJS sheet), and `docs/folded-rush/` (Three.js corridor, PixiJS fold and fog). Landing page links to all three. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
 
 ## Next
 
@@ -135,3 +135,36 @@ Rejected. Do not bring these back:
 - Circle and square both fully drawn the whole time, or both staying fixed with no fade.
 - Controls, a manual page, a package manifest, or a CDN.
 - Building `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold` as part of this item.
+
+## folded-rush
+
+Built.
+
+`docs/folded-rush/index.html` is the loop. The landing page links to `folded-rush/`. Three.js r188 and PixiJS 8.24.0 were already in `docs/vendor/`.
+
+**A dark corridor rush. Five phases. Kaleidoscope in bursts. Groovy, not a racer tunnel.**
+
+- Meat Bag opens `http://localhost:8000/folded-rush/` or points an OBS browser source at that URL. The page loops by itself. No controls. Opaque dark fill, full frame.
+- The camera rushes forward through a corridor of repeating 3D geometry. Slices wrap so the rush never ends. Motion stays groovy: sway, pulse, and a slow fold, not a high-speed racer.
+- Five phases, 12 seconds each, then the first look again: cyan octahedra, amber tori, green icosahedra, violet tetrahedra, magenta dodecahedra. Color and fog change with the phase. Solids warp while they travel, and they morph into the next solid across the phase change.
+- Most of each phase is a straight rush. Near the end, a 6-fold kaleidoscope takes over, then lets go as the next phase arrives.
+- Three.js draws the corridor, the solids, and the hex wall. PixiJS composites that frame, applies the kaleidoscope bursts, and lays two fog sheets, a veil, and a vignette on top, the same layering idea as between veils.
+- Reuse `.cursor/rules/melt.mdc`: `docs/folded-rush/index.html` and a Melts link in `docs/index.html`. Load PixiJS and Three.js from `docs/vendor/`. The trap is a CDN script, a racer-speed tunnel, kaleidoscope on the whole time, a manual page, a package manifest, or a second server. Time must wrap: a rAF timestamp can sit slightly before `performance.now()`, and a negative time makes the phase index -1.
+
+**Files:** `docs/folded-rush/index.html` (the loop). `docs/index.html` (link to `folded-rush/`). Not `spec/spec.md`. Not `docs/md/`. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vitruvian-man/`. Not `docs/vendor/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
+
+**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and watch: a dark corridor rush, solids warping, a kaleidoscope burst near the end of a phase, then the next solid and color. Confirm the loop returns to the cyan octahedra. Confirm `docs/index.html` links to `folded-rush/`. Confirm PixiJS and Three.js load from `docs/vendor/`, not a CDN. Do not start a second server.
+
+Live check: open `http://localhost:8000/folded-rush/` and watch one phase change plus one kaleidoscope burst.
+
+Rejected. Do not bring these back:
+
+- A drug-related name, a bright full-frame visual, or a racer-speed tunnel.
+- Kaleidoscope on the whole time, or no kaleidoscope.
+- Open space with no corridor, or rings only with no solids.
+- Controls, a manual page, a package manifest, or a CDN.
+- Building `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold` as part of this item.
+
+## Session notes
+
+- 2026-12-31: Meat Bag marked `vitruvian-man` live check passed. Built `folded-rush` after the picture interview. Files: `docs/folded-rush/index.html`, `docs/index.html`. Trap: negative loop time on the first rAF frame.

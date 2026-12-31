@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>folded rush</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #05040a;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #scene { visibility: hidden; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "../vendor/three/three.module.js" } }
+  </script>
+  <script src="../vendor/pixi/pixi.min.js"></script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <canvas id="melt"></canvas>
+  <script type="module">
+    // Groovy corridor rush. Five phases, 12s each, then the first look again.
+    // Three.js draws the 3D corridor. PixiJS folds it in kaleidoscope bursts
+    // and lays two fog sheets, a veil, and a vignette on top.
+    // Time wraps so a long OBS session keeps its precision.
+    import * as THREE from "three";
+
+    var PHASE = 12;
+    var PHASES = 5;
+    var LOOP = PHASE * PHASES;
+    var SLICES = 14;
+    var GAP = 5.4;
+    var SPEED = 6.2;
+    var sceneCanvas = document.getElementById("scene");
+    var meltCanvas = document.getElementById("melt");
+
+    function showError(msg) {
+      console.error(msg);
+      if (document.getElementById("melt-error")) return;
+      var note = document.createElement("p");
+      note.id = "melt-error";
+      note.textContent = String(msg).replace(/\u0000/g, "");
+      note.style.cssText = "position:fixed;left:1rem;top:1rem;margin:0;color:#d4d8dc;font:16px sans-serif";
+      document.body.appendChild(note);
+    }
+
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+
+    // Kaleidoscope stays off for most of a phase, then takes over and lets go.
+    function burstAmount(age) {
+      if (age < 0.52) return 0;
+      if (age < 0.7) return smooth((age - 0.52) / 0.18);
+      if (age < 0.86) return 1;
+      return 1 - smooth((age - 0.86) / 0.14);
+    }
+
+    var PHASE_LOOK = [
+      { fog: [0.08, 0.28, 0.55], tint: [0.45, 0.86, 1.0], wall: [0.12, 0.42, 0.7] },
+      { fog: [0.5, 0.18, 0.04], tint: [1.0, 0.7, 0.28], wall: [0.7, 0.32, 0.08] },
+      { fog: [0.04, 0.38, 0.2], tint: [0.4, 1.0, 0.68], wall: [0.1, 0.55, 0.32] },
+      { fog: [0.28, 0.08, 0.5], tint: [0.72, 0.42, 1.0], wall: [0.4, 0.16, 0.7] },
+      { fog: [0.48, 0.08, 0.28], tint: [1.0, 0.34, 0.62], wall: [0.7, 0.14, 0.4] }
+    ];
+
+    function solidGeometry(id) {
+      if (id === 0) return new THREE.OctahedronGeometry(0.72, 0);
+      if (id === 1) return new THREE.TorusGeometry(0.48, 0.16, 8, 18);
+      if (id === 2) return new THREE.IcosahedronGeometry(0.7, 0);
+      if (id === 3) return new THREE.TetrahedronGeometry(0.82, 0);
+      return new THREE.DodecahedronGeometry(0.66, 0);
+    }
+
+    var meltVert = [
+      "uniform float uTime;",
+      "uniform float uMelt;",
+      "varying vec3 vN;",
+      "varying vec3 vV;",
+      "void main() {",
+      "  vec3 p = position;",
+      "  float n = sin(p.x * 3.1 + uTime) * cos(p.y * 2.6 - uTime * 0.8);",
+      "  n += 0.55 * sin(p.z * 4.0 + uTime * 1.25);",
+      "  p += normal * n * uMelt;",
+      "  vec4 mv = modelViewMatrix * vec4(p, 1.0);",
+      "  vN = normalize(normalMatrix * normal);",
+      "  vV = normalize(-mv.xyz);",
+      "  gl_Position = projectionMatrix * mv;",
+      "}"
+    ].join("\n");
+
+    var meltFrag = [
+      "precision mediump float;",
+      "uniform vec3 uColor;",
+      "uniform vec3 uFog;",
+      "uniform float uFade;",
+      "varying vec3 vN;",
+      "varying vec3 vV;",
+      "void main() {",
+      "  float ndv = max(dot(normalize(vN), normalize(vV)), 0.0);",
+      "  float rim = pow(1.0 - ndv, 2.2);",
+      "  vec3 col = uColor * (0.18 + 0.42 * ndv) + uColor * rim * 0.95;",
+      "  float depth = smoothstep(8.0, 52.0, gl_FragCoord.z / gl_FragCoord.w);",
+      "  col = mix(col, uFog * 0.35, depth * 0.72);",
+      "  gl_FragColor = vec4(col, uFade);",
+      "}"
+    ].join("\n");
+
+    var wallVert = [
+      "uniform float uTime;",
+      "varying vec2 vUv;",
+      "varying float vZ;",
+      "void main() {",
+      "  vUv = uv;",
+      "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
+      "  vZ = -mv.z;",
+      "  gl_Position = projectionMatrix * mv;",
+      "}"
+    ].join("\n");
+
+    var wallFrag = [
+      "precision mediump float;",
+      "uniform vec3 uWall;",
+      "uniform vec3 uFog;",
+      "uniform float uTime;",
+      "uniform float uFade;",
+      "varying vec2 vUv;",
+      "varying float vZ;",
+      "float hexLine(vec2 p) {",
+      "  p.x *= 1.1547005;",
+      "  p.y += mod(floor(p.x), 2.0) * 0.5;",
+      "  p = abs(fract(p) - 0.5);",
+      "  return abs(max(p.x * 1.5 + p.y, p.y * 2.0) - 1.0);",
+      "}",
+      "void main() {",
+      "  vec2 g = vec2(vUv.x * 18.0, vUv.y * 10.0 + uTime * 0.55);",
+      "  float line = hexLine(g);",
+      "  float grid = 1.0 - smoothstep(0.0, 0.06, line);",
+      "  float glow = 1.0 - smoothstep(0.0, 0.2, line);",
+      "  vec3 col = uFog * 0.12 + uWall * (grid * 0.85 + glow * 0.22);",
+      "  float fade = smoothstep(2.0, 10.0, vZ) * (1.0 - smoothstep(38.0, 62.0, vZ));",
+      "  gl_FragColor = vec4(col, uFade * fade);",
+      "}"
+    ].join("\n");
+
+    function makeSolidMaterial(look) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uMelt: { value: 0.16 },
+          uColor: { value: new THREE.Color(look.tint[0], look.tint[1], look.tint[2]) },
+          uFog: { value: new THREE.Color(look.fog[0], look.fog[1], look.fog[2]) },
+          uFade: { value: 1 }
+        },
+        vertexShader: meltVert,
+        fragmentShader: meltFrag,
+        transparent: true,
+        depthWrite: true
+      });
+    }
+
+    function makeWallMaterial(look) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uWall: { value: new THREE.Color(look.wall[0], look.wall[1], look.wall[2]) },
+          uFog: { value: new THREE.Color(look.fog[0], look.fog[1], look.fog[2]) },
+          uFade: { value: 1 }
+        },
+        vertexShader: wallVert,
+        fragmentShader: wallFrag,
+        transparent: true,
+        side: THREE.BackSide,
+        depthWrite: false
+      });
+    }
+
+    function buildCorridor(id) {
+      var look = PHASE_LOOK[id];
+      var group = new THREE.Group();
+      var solidMat = makeSolidMaterial(look);
+      var hoopMat = makeSolidMaterial(look);
+      hoopMat.uniforms.uMelt.value = 0.08;
+      var wallMat = makeWallMaterial(look);
+      var geo = solidGeometry(id);
+      var hoopGeo = new THREE.TorusGeometry(3.15, 0.045, 6, 28);
+      var slices = [];
+
+      for (var s = 0; s < SLICES; s++) {
+        var slice = new THREE.Group();
+        slice.position.z = -4 - s * GAP;
+        for (var k = 0; k < 6; k++) {
+          var mesh = new THREE.Mesh(geo, solidMat);
+          var ang = (k / 6) * Math.PI * 2 + s * 0.17;
+          mesh.position.set(Math.cos(ang) * 2.45, Math.sin(ang) * 2.45, 0);
+          mesh.rotation.set(s * 0.3, ang, k * 0.4);
+          slice.add(mesh);
+        }
+        var hoop = new THREE.Mesh(hoopGeo, hoopMat);
+        slice.add(hoop);
+        group.add(slice);
+        slices.push(slice);
+      }
+
+      var wall = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.7, 4.7, SLICES * GAP + 16, 28, 1, true),
+        wallMat
+      );
+      wall.rotation.x = Math.PI / 2;
+      wall.position.z = -((SLICES * GAP) / 2);
+      group.add(wall);
+
+      group.userData = {
+        slices: slices,
+        solidMat: solidMat,
+        hoopMat: hoopMat,
+        wallMat: wallMat
+      };
+      return group;
+    }
+
+    var pixiVert = [
+      "in vec2 aPosition;",
+      "out vec2 vTextureCoord;",
+      "uniform vec4 uInputSize;",
+      "uniform vec4 uOutputFrame;",
+      "uniform vec4 uOutputTexture;",
+      "vec4 filterVertexPosition(void) {",
+      "  vec2 position = aPosition * uOutputFrame.zw + uOutputFrame.xy;",
+      "  position.x = position.x * (2.0 / uOutputTexture.x) - 1.0;",
+      "  position.y = position.y * (2.0 * uOutputTexture.z / uOutputTexture.y) - uOutputTexture.z;",
+      "  return vec4(position, 0.0, 1.0);",
+      "}",
+      "vec2 filterTextureCoord(void) {",
+      "  return aPosition * (uOutputFrame.zw * uInputSize.zw);",
+      "}",
+      "void main(void) {",
+      "  gl_Position = filterVertexPosition();",
+      "  vTextureCoord = filterTextureCoord();",
+      "}"
+    ].join("\n");
+
+    var pixiFrag = [
+      "in vec2 vTextureCoord;",
+      "out vec4 finalColor;",
+      "uniform sampler2D uTexture;",
+      "uniform float uFold;",
+      "uniform float uSpin;",
+      "uniform float uTime;",
+      "uniform float uAspect;",
+      "uniform float uVeil;",
+      "uniform vec3 uFog;",
+      "uniform vec3 uTint;",
+      "float smoke(vec2 p, float t) {",
+      "  float n = sin(p.x * 2.8 + t) * sin(p.y * 2.1 - t * 0.7);",
+      "  n += 0.65 * sin(p.x * 5.4 - p.y * 3.2 + t * 1.4);",
+      "  n += 0.35 * sin(p.y * 7.5 + p.x * 1.6 - t * 2.0);",
+      "  return clamp(n * 0.5 + 0.5, 0.0, 1.0);",
+      "}",
+      "vec2 mirrorUv(vec2 uv) {",
+      "  vec2 m = mod(uv, 2.0);",
+      "  return mix(m, 2.0 - m, step(vec2(1.0), m));",
+      "}",
+      "vec2 kaleido(vec2 uv) {",
+      "  vec2 p = uv - 0.5;",
+      "  p.x *= uAspect;",
+      "  float r = length(p);",
+      "  float a = atan(p.y, p.x) + uSpin;",
+      "  float sector = 6.2831853 / 6.0;",
+      "  a = mod(a, sector);",
+      "  a = abs(a - sector * 0.5);",
+      "  vec2 q = vec2(cos(a), sin(a)) * r;",
+      "  q.x /= uAspect;",
+      "  return mirrorUv(q + 0.5);",
+      "}",
+      "void main() {",
+      "  vec2 uv = vTextureCoord;",
+      "  vec2 folded = kaleido(uv);",
+      "  uv = mix(uv, folded, uFold);",
+      "  uv = mirrorUv(uv);",
+      "  vec3 col = texture(uTexture, uv).rgb;",
+      "  vec2 p = (vTextureCoord - 0.5) * vec2(uAspect, 1.0);",
+      "  float far = smoke(p * 0.7 + vec2(sin(uTime), cos(uTime)) * 0.35, uTime);",
+      "  float near = smoke(p * 1.6 + vec2(cos(uTime * 1.7), sin(uTime * 1.7)) * 0.28, uTime * 1.8);",
+      "  col = mix(col, uFog, far * 0.42);",
+      "  col += uFog * near * 0.55;",
+      "  float cloth = sin(p.x * 8.0 + sin(p.y * 1.6) * 0.8 + uTime);",
+      "  float ribs = 1.0 - smoothstep(0.0, 0.45, abs(cloth));",
+      "  col += uTint * uVeil * (0.1 + ribs * 0.55);",
+      "  float vig = 1.0 - smoothstep(0.35, 1.2, length(p));",
+      "  col *= 0.4 + 0.6 * vig;",
+      "  finalColor = vec4(col, 1.0);",
+      "}"
+    ].join("\n");
+
+    async function start() {
+      if (!window.PIXI) {
+        showError("PixiJS failed to load");
+        return;
+      }
+
+      var renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas: sceneCanvas,
+          antialias: false,
+          alpha: false,
+          preserveDrawingBuffer: true
+        });
+      } catch (err) {
+        showError("WebGL unavailable");
+        return;
+      }
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.setClearColor("#05040a", 1);
+      renderer.setPixelRatio(1);
+
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color("#05040a");
+      var camera = new THREE.PerspectiveCamera(68, 1, 0.1, 80);
+      camera.position.set(0, 0, 0);
+
+      var corridors = [];
+      for (var i = 0; i < PHASES; i++) {
+        var corridor = buildCorridor(i);
+        corridor.visible = i === 0;
+        scene.add(corridor);
+        corridors.push(corridor);
+      }
+
+      var pixi = new PIXI.Application();
+      await pixi.init({
+        canvas: meltCanvas,
+        background: "#05040a",
+        antialias: false,
+        autoDensity: false,
+        preference: "webgl",
+        resolution: 1
+      });
+
+      var sceneTex = PIXI.Texture.from(sceneCanvas);
+      var sprite = new PIXI.Sprite(sceneTex);
+      pixi.stage.addChild(sprite);
+
+      var foldFilter = new PIXI.Filter({
+        glProgram: PIXI.GlProgram.from({
+          vertex: pixiVert,
+          fragment: pixiFrag
+        }),
+        resources: {
+          meltUniforms: {
+            uFold: { value: 0, type: "f32" },
+            uSpin: { value: 0, type: "f32" },
+            uTime: { value: 0, type: "f32" },
+            uAspect: { value: 1, type: "f32" },
+            uVeil: { value: 0, type: "f32" },
+            uFog: { value: new Float32Array(PHASE_LOOK[0].fog), type: "vec3<f32>" },
+            uTint: { value: new Float32Array(PHASE_LOOK[0].tint), type: "vec3<f32>" }
+          }
+        }
+      });
+      sprite.filters = [foldFilter];
+
+      function resize() {
+        var w = Math.max(1, meltCanvas.clientWidth);
+        var h = Math.max(1, meltCanvas.clientHeight);
+        renderer.setSize(w, h, false);
+        pixi.renderer.resize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        sprite.width = w;
+        sprite.height = h;
+        foldFilter.resources.meltUniforms.uniforms.uAspect = w / h;
+      }
+
+      var startMs = performance.now();
+      var lastMs = startMs;
+      var travel = 0;
+
+      function setCorridorFade(corridor, fade, time, melt) {
+        corridor.visible = fade > 0.01;
+        var data = corridor.userData;
+        data.solidMat.uniforms.uFade.value = fade;
+        data.hoopMat.uniforms.uFade.value = fade;
+        data.wallMat.uniforms.uFade.value = fade;
+        data.solidMat.uniforms.uTime.value = time;
+        data.hoopMat.uniforms.uTime.value = time;
+        data.wallMat.uniforms.uTime.value = time;
+        data.solidMat.uniforms.uMelt.value = melt;
+        data.hoopMat.uniforms.uMelt.value = melt * 0.45;
+      }
+
+      function frame(now) {
+        try {
+          var dt = clamp((now - lastMs) / 1000, 0, 0.05);
+          lastMs = now;
+          // rAF timestamps can sit slightly before performance.now(), so wrap
+          // into 0..LOOP. A negative time would make the phase index -1.
+          var t = ((now - startMs) / 1000) % LOOP;
+          if (t < 0) t += LOOP;
+          var z = t / PHASE;
+          var id = Math.floor(z) % PHASES;
+          var next = (id + 1) % PHASES;
+          var age = z - Math.floor(z);
+          var fadeNext = smooth((age - 0.4) / 0.6);
+          var fadeHere = 1 - fadeNext;
+          var burst = burstAmount(age);
+          var melt = 0.22 + 0.12 * Math.sin(t * 1.3) + burst * 0.38;
+          var look = PHASE_LOOK[id];
+          var lookNext = PHASE_LOOK[next];
+
+          travel += dt * SPEED * (1 + 0.08 * Math.sin(t * 0.9));
+          var span = SLICES * GAP;
+
+          for (var c = 0; c < PHASES; c++) {
+            var fade = c === id ? fadeHere : (c === next ? fadeNext : 0);
+            setCorridorFade(corridors[c], fade, t, melt);
+            if (fade <= 0.01) continue;
+            var slices = corridors[c].userData.slices;
+            for (var s = 0; s < slices.length; s++) {
+              var slice = slices[s];
+              slice.position.z = -4 - s * GAP + (travel % span);
+              if (slice.position.z > 3) slice.position.z -= span;
+              slice.rotation.z = t * 0.18 + s * 0.11;
+              for (var k = 0; k < 6; k++) {
+                var mesh = slice.children[k];
+                mesh.rotation.x = t * 0.7 + k;
+                mesh.rotation.y = t * 0.45 + s;
+                var pulse = 1 + 0.08 * Math.sin(t * 2.1 + k + s);
+                mesh.scale.setScalar(pulse * (1 + burst * 0.12));
+              }
+            }
+          }
+
+          camera.position.x = Math.sin(t * 0.37) * 0.22;
+          camera.position.y = Math.cos(t * 0.29) * 0.16;
+          camera.lookAt(
+            Math.sin(t * 0.21) * 0.35,
+            Math.cos(t * 0.18) * 0.22,
+            -10
+          );
+
+          resize();
+          renderer.render(scene, camera);
+          if (sceneTex.source && sceneTex.source.update) sceneTex.source.update();
+
+          var fog = [
+            look.fog[0] + (lookNext.fog[0] - look.fog[0]) * fadeNext,
+            look.fog[1] + (lookNext.fog[1] - look.fog[1]) * fadeNext,
+            look.fog[2] + (lookNext.fog[2] - look.fog[2]) * fadeNext
+          ];
+          var tint = [
+            look.tint[0] + (lookNext.tint[0] - look.tint[0]) * fadeNext,
+            look.tint[1] + (lookNext.tint[1] - look.tint[1]) * fadeNext,
+            look.tint[2] + (lookNext.tint[2] - look.tint[2]) * fadeNext
+          ];
+          var uniforms = foldFilter.resources.meltUniforms.uniforms;
+          uniforms.uFold = burst;
+          uniforms.uSpin = t * 0.15;
+          uniforms.uTime = t;
+          uniforms.uVeil = burst * 0.85 + fadeNext * 0.35;
+          uniforms.uFog[0] = fog[0];
+          uniforms.uFog[1] = fog[1];
+          uniforms.uFog[2] = fog[2];
+          uniforms.uTint[0] = tint[0];
+          uniforms.uTint[1] = tint[1];
+          uniforms.uTint[2] = tint[2];
+        } catch (err) {
+          showError(err && err.message ? err.message : err);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      requestAnimationFrame(frame);
+    }
+
+    start().catch(function (err) {
+      showError(err && err.message ? err.message : err);
+    });
+  </script>
+</body>
+</html>
