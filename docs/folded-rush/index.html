@@ -138,7 +138,7 @@
     </header>
     <button id="audio-toggle" type="button">audio off</button>
     <div id="devices" hidden></div>
-    <p id="audio-note">Pick the output you listen on. The browser asks to share system audio on a click. Choose the entire screen and turn on system audio.</p>
+    <p id="audio-note">Pick the output you listen on. The browser asks for permission on a click.</p>
   </div>
   <script type="module">
     // Corridor rush with mechanical morphs. Five phases, 12s each.
@@ -627,17 +627,37 @@
       freqData = null;
     }
 
-    function fillDevices(devices) {
-      var box = document.getElementById("devices");
-      // Speakers are audiooutput. getUserMedia only lists capture inputs, which
-      // is why the playback device was missing.
-      var outputs = devices.filter(function (d) {
+    function outputDevices(devices) {
+      return devices.filter(function (d) {
         return d.kind === "audiooutput" && d.label && d.deviceId && d.deviceId !== "communications";
       });
-      var loops = devices.filter(function (d) {
+    }
+
+    function loopbackDevices(devices) {
+      return devices.filter(function (d) {
         return d.kind === "audioinput" && d.label && isLoopback(d.label);
       });
-      var list = outputs.concat(loops);
+    }
+
+    function captureForOutput(output, devices) {
+      var loops = loopbackDevices(devices);
+      var i;
+      if (output && output.groupId) {
+        for (i = 0; i < loops.length; i++) {
+          if (loops[i].groupId === output.groupId) return loops[i];
+        }
+      }
+      if (output && output.label) {
+        for (i = 0; i < loops.length; i++) {
+          if (loops[i].label.indexOf(output.label) !== -1) return loops[i];
+        }
+      }
+      return loops[0] || null;
+    }
+
+    function fillDevices(devices) {
+      var box = document.getElementById("devices");
+      var list = outputDevices(devices).concat(loopbackDevices(devices));
       box.innerHTML = "";
       if (!list.length) {
         box.hidden = true;
@@ -648,7 +668,7 @@
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "device";
-        btn.textContent = d.label || (d.kind === "audiooutput" ? "output" : "loopback");
+        btn.textContent = d.label;
         btn.setAttribute("aria-pressed", d.deviceId === chosenDevice ? "true" : "false");
         btn.addEventListener("click", function () {
           startAudio(d.deviceId, d.kind);
@@ -657,13 +677,28 @@
       });
     }
 
-    async function attachStream(stream) {
-      stream.getVideoTracks().forEach(function (track) { track.stop(); });
-      if (!stream.getAudioTracks().length) {
-        stream.getTracks().forEach(function (track) { track.stop(); });
-        throw new Error("no system audio");
-      }
-      audioStream = stream;
+    async function unlockDevices() {
+      // Labels stay blank until the page has asked once. Stop that stream
+      // before opening the chosen capture device.
+      var stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        }
+      });
+      stream.getTracks().forEach(function (track) { track.stop(); });
+    }
+
+    async function openCapture(deviceId) {
+      audioStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          deviceId: { exact: deviceId },
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        }
+      });
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") await audioCtx.resume();
       var source = audioCtx.createMediaStreamSource(audioStream);
@@ -675,44 +710,29 @@
       freqData = new Uint8Array(analyser.frequencyBinCount);
     }
 
-    async function captureOutput() {
-      // A browser cannot open Speakers with getUserMedia. System audio capture
-      // hears the same playback the user hears.
-      var stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: {
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false
-        },
-        systemAudio: "include"
-      });
-      await attachStream(stream);
-    }
-
-    async function captureLoopback(deviceId) {
-      var stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          deviceId: { exact: deviceId },
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false
-        }
-      });
-      await attachStream(stream);
-    }
-
     async function startAudio(deviceId, kind) {
       var note = document.getElementById("audio-note");
       try {
         stopAudio();
-        if (kind === "audioinput" && deviceId) await captureLoopback(deviceId);
-        else await captureOutput();
+        await unlockDevices();
         var devices = await navigator.mediaDevices.enumerateDevices();
-        var outputs = devices.filter(function (d) {
-          return d.kind === "audiooutput" && d.label && d.deviceId && d.deviceId !== "communications";
-        });
-        chosenDevice = deviceId || ((outputs.filter(function (d) { return d.deviceId === "default"; })[0] || outputs[0] || {}).deviceId) || "";
+        var outputs = outputDevices(devices);
+        var chosen = null;
+        var captureId = "";
+        if (kind === "audioinput" && deviceId) {
+          captureId = deviceId;
+          chosenDevice = deviceId;
+        } else {
+          chosen = outputs.filter(function (d) { return d.deviceId === deviceId; })[0]
+            || outputs.filter(function (d) { return d.deviceId === "default"; })[0]
+            || outputs[0]
+            || null;
+          var capture = captureForOutput(chosen, devices);
+          if (!capture) throw new Error("no loopback");
+          captureId = capture.deviceId;
+          chosenDevice = chosen ? chosen.deviceId : captureId;
+        }
+        await openCapture(captureId);
         fillDevices(devices);
         audioOn = true;
         document.getElementById("audio-toggle").textContent = "audio on";
@@ -721,7 +741,7 @@
         audioOn = false;
         stopAudio();
         document.getElementById("audio-toggle").textContent = "audio off";
-        note.textContent = "Output capture failed. Share the entire screen and turn on system audio. The melt keeps the 120bpm clock.";
+        note.textContent = "No capture device for that output. Enable Stereo Mix or a loopback input. The melt keeps the 120bpm clock.";
       }
     }
 
@@ -754,7 +774,7 @@
           stopAudio();
           setSpeaker(false);
           toggle.textContent = "audio off";
-          document.getElementById("audio-note").textContent = "Pick the output you listen on. The browser asks to share system audio on a click. Choose the entire screen and turn on system audio.";
+          document.getElementById("audio-note").textContent = "Pick the output you listen on. The browser asks for permission on a click.";
           beatInterval = 60 / BPM;
           return;
         }
