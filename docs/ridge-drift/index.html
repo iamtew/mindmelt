@@ -331,6 +331,9 @@
     // A wide valley snakes through the land. The camera stays near that
     // centerline, just above the floor, so the tall ridges stay on the
     // walls and never meet the view.
+    // A narrow river follows the same snake. Flow streaks run with the
+    // current, and neon glints sit on the wave crests. Contour banks
+    // stay on both sides.
     // The land scrolls toward the camera. Travel keeps climbing so the
     // noise field never jumps. A wrap would cut to a different ridge.
     // Hits stay continuous. Speed scales one clock.
@@ -433,6 +436,14 @@
       "float valleyCenter(float z) {",
       "  return sin(z * 0.072) * 11.0 + sin(z * 0.029 + 1.3) * 6.5;",
       "}",
+      "float riverMask(vec2 p) {",
+      "  float d = abs(p.x - valleyCenter(p.y));",
+      "  return 1.0 - smoothstep(1.7, 2.7, d);",
+      "}",
+      "float riverWave(vec2 p, float time) {",
+      "  return sin(p.y * 0.85 - time * 1.5) * 0.028",
+      "    + sin(p.y * 1.45 + p.x * 0.7 - time * 2.1) * 0.016;",
+      "}",
       "float heightAt(vec2 p, float ridges) {",
       "  float soft = fbm(p * 0.085);",
       "  float sharp = ridged(p * 0.11);",
@@ -455,6 +466,7 @@
     var terrainVert = [
       "uniform float uTravel;",
       "uniform float uRidges;",
+      "uniform float uTime;",
       "varying float vH;",
       "varying float vDist;",
       "varying vec2 vXz;",
@@ -465,6 +477,9 @@
       "  // rotates so Z becomes world up.",
       "  vec2 xz = vec2(p.x, p.y - uTravel);",
       "  float h = heightAt(xz, uRidges);",
+      "  // Cut a low bed and ride a small wave so the river is not a flat sheet.",
+      "  float river = riverMask(xz);",
+      "  h = mix(h, 1.12 + riverWave(xz, uTime), river);",
       "  p.z = h;",
       "  vH = h;",
       "  vXz = xz;",
@@ -487,6 +502,7 @@
       "varying float vH;",
       "varying float vDist;",
       "varying vec2 vXz;",
+      noiseGlsl,
       "void main() {",
       "  float bands = 9.0 + 7.0 * uRidges;",
       "  float scaled = vH * bands;",
@@ -495,8 +511,9 @@
       "  float glowW = 0.08 + 0.16 * uGlow;",
       "  float glow = 1.0 - smoothstep(0.0, glowW, f);",
       "  float lineFade = 1.0 - smoothstep(16.0, 40.0, vDist);",
-      "  core *= lineFade;",
-      "  glow *= lineFade;",
+      "  float river = riverMask(vXz);",
+      "  core *= lineFade * (1.0 - river);",
+      "  glow *= lineFade * (1.0 - river);",
       "  vec3 dx = dFdx(vec3(vXz.x, vH, vXz.y));",
       "  vec3 dy = dFdy(vec3(vXz.x, vH, vXz.y));",
       "  vec3 n = normalize(cross(dx, dy));",
@@ -510,6 +527,18 @@
       "  col += uTint * glow * (0.18 + 0.22 * uGlow) * (0.82 + 0.18 * uKick);",
       "  col += uTint * core * (0.85 + 0.2 * uKick);",
       "  col += uSplash * glint * 1.15;",
+      "  // Darker water. Streaks run along the snake. Crests take the splash glint.",
+      "  float across = vXz.x - valleyCenter(vXz.y);",
+      "  float along = vXz.y - uTime * 2.2;",
+      "  float thread = 1.0 - smoothstep(0.03, 0.12, abs(fract(across * 2.6) - 0.5));",
+      "  float pulse = 0.4 + 0.6 * pow(0.5 + 0.5 * sin(along * 1.7 + across * 1.4), 3.0);",
+      "  float streak = thread * pulse;",
+      "  float crestSpark = pow(max(sin(across * 11.0 + along * 2.6), 0.0), 14.0);",
+      "  float crestWave = smoothstep(0.016, 0.036, riverWave(vXz, uTime)) * (0.25 + 0.75 * crestSpark);",
+      "  vec3 water = uFog * 0.34 + uWall * 0.14;",
+      "  water += uTint * streak * 0.82 * (0.8 + 0.2 * uKick);",
+      "  water += uSplash * crestWave * (0.55 + 0.45 * uKick) * 0.95;",
+      "  col = mix(col, water, river);",
       "  float far = smoothstep(12.0, 38.0, vDist);",
       "  col = mix(col, ground + uTint * 0.06, far * 0.82);",
       "  float fog = 1.0 - exp(-vDist * 0.052);",
