@@ -143,7 +143,7 @@
     </header>
     <button id="audio-toggle" type="button">audio off</button>
     <div id="devices" hidden></div>
-    <p id="audio-note">Pick the output you listen on.</p>
+    <p id="audio-note">The browser hides output device names until permission is allowed.</p>
   </div>
   <script type="module">
     // Corridor rush with mechanical morphs. Five phases, 12s each.
@@ -686,14 +686,30 @@
       });
     }
 
-    function refreshDevices() {
+    async function refreshDevices() {
+      var note = document.getElementById("audio-note");
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
         fillDevices([]);
         return;
       }
-      navigator.mediaDevices.enumerateDevices().then(fillDevices).catch(function () {
-        fillDevices([]);
-      });
+      var devices = [];
+      try {
+        devices = await navigator.mediaDevices.enumerateDevices();
+        var named = outputDevices(devices).some(function (d) { return d.label; });
+        // Edge hides device names until the page has media permission.
+        if (!named) {
+          var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(function (track) { track.stop(); });
+          devices = await navigator.mediaDevices.enumerateDevices();
+        }
+        fillDevices(devices);
+        if (!outputDevices(devices).some(function (d) { return d.label; })) {
+          note.textContent = "The browser hid the output device names. Allow the permission prompt to list them.";
+        }
+      } catch (err) {
+        fillDevices(devices);
+        note.textContent = "The browser hid the output device names. Allow the permission prompt to list them.";
+      }
     }
 
     async function openCapture(deviceId) {
