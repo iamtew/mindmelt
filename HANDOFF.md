@@ -254,6 +254,7 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag liked the jiggle, asked for reset all, a stronger rush into the center, haze, and streaks, then asked for a 2.5rem cog. Two haze cylinders sit off the view axis. Pixi adds radial blur and streaks. The menu has reset all. The cog is 2.5rem, and the panel sits higher so it clears the cog. File: `docs/folded-rush/index.html`. Trap: haze on the view axis, a bright full-frame wash, and a menu that covers the larger cog. Live check still open: watch the groove, haze, and streaks, open the menu, reset all, and confirm the 2.5rem cog.
 - 2026-12-31: Meat Bag marked the `folded-rush-groove` live check passed: the groove, haze, streaks, reset all, and 2.5rem cog look right.
 - 2026-12-31: Meat Bag asked `folded-rush` for rarer hits on a music grid, and said a phase should be 8 bars because 8 is double of 4. Each phase is now 16 seconds. Every 4 bars a ripple rolls out from the vanishing point. Every 8 bars a burn and a corridor shock take the frame. The fold waits for the ripple, then takes the last two bars. File: `docs/folded-rush/index.html`. Trap: a 6-bar phase, a ripple that lights the view axis, and a hit that ignores the speed clock. Live check still open: watch an 8-bar phase, the ripple, the burn and shock, and the fold.
+- 2026-12-31: Meat Bag said `folded-rush` looked weird and off-center on a phone. The Three.js corridor was already centered. Pixi sized the sprite against the default 300x150 canvas texture, then that texture grew to the window while the old scale stayed. Resize now rebuilds the canvas texture after the buffer matches the window, then sizes the sprite. File: `docs/folded-rush/index.html`. Trap: sizing the sprite before the canvas texture has left 300x150, and `Texture.from(canvas)` handing back the stale cached texture after a later resize. Live check still open: open `folded-rush` on a phone and confirm the corridor stays centered and fills the frame.
 
 ## folded-rush-phrases
 
@@ -282,3 +283,26 @@ Rejected. Do not bring these back:
 - A full-white flash, or a bright core sitting on the view axis.
 - A new menu slider for the hits, unless Meat Bag asks for one.
 - Audio capture, a manual page, a package manifest, a CDN, or a second server.
+
+## folded-rush-mobile
+
+Built. Live check still open.
+
+`docs/folded-rush/` already loops. This item keeps that rush centered and full-frame on a phone.
+
+**The Pixi sprite follows the window, including a phone held in portrait.**
+
+- Meat Bag opens `http://localhost:8000/folded-rush/` on a phone, or a phone-sized window. The corridor, rings, and vanishing point sit in the center. The melt fills the frame.
+- Resize rebuilds the canvas texture after the drawing buffer matches the window, then sizes the sprite against that texture.
+- The trap is sizing the sprite while the texture is still the default 300x150, and reusing a cached canvas texture after the canvas size changes.
+
+**Files:** `docs/folded-rush/index.html`. Not `docs/index.html`. Not `spec/spec.md`. Not `docs/md/`. Not `docs/vendor/`.
+
+**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` in a phone-sized portrait window and confirm the corridor is centered and fills the frame. Repeat in landscape. Resize the window and confirm the rush stays centered. Do not start a second server.
+
+Live check: open `http://localhost:8000/folded-rush/` on a phone and confirm the corridor stays centered and fills the frame.
+
+Rejected. Do not bring these back:
+
+- A crop of the corridor, or a sprite scaled against the default 300x150 canvas.
+- A wider camera FOV unless Meat Bag asks for one after this framing fix.

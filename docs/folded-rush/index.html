@@ -1034,6 +1034,17 @@
         pixi.renderer.resize(w, h);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
+        // Texture.from ran while the canvas was still the default 300x150.
+        // A later canvas resize can leave the GPU copy at the old size, so
+        // rebuild the texture when the canvas size changes. skipCache so
+        // Texture.from does not hand back the stale canvas texture.
+        if (sceneTex.width !== w || sceneTex.height !== h) {
+          var nextTex = PIXI.Texture.from(sceneCanvas, true);
+          sprite.texture = nextTex;
+          sceneTex.destroy(true);
+          sceneTex = nextTex;
+        }
+        if (sceneTex.source && sceneTex.source.update) sceneTex.source.update();
         sprite.width = w;
         sprite.height = h;
         foldFilter.resources.meltUniforms.uniforms.uAspect = w / h;
