@@ -333,7 +333,8 @@
     // walls and never meet the view.
     // A narrow river follows the same snake. The banks wander, and the
     // land eases down to the water so the shore has no sharp drop.
-    // Flow lines on the water move like the land contours. The river
+    // Flow lines on the water move like the land contours, and fade
+    // in patches so the river is not a hard stripe field. The river
     // uses the splash color so it reads apart from the land.
     // A hard bank line separates water from land.
     // The land scrolls toward the camera. Travel keeps climbing so the
@@ -554,11 +555,17 @@
       "  float waterGlow = 1.0 - smoothstep(0.0, 0.16, waterF);",
       "  waterCore *= lineFade * river;",
       "  waterGlow *= lineFade * river;",
+      "  // Fade the lines in patches so the water is not a hard stripe field.",
+      "  float linePatch = fbm(vec2(across * 1.15, flow * 0.32));",
+      "  float lineBreak = fbm(vec2(across * 2.4 + 5.0, flow * 0.7));",
+      "  float lineSoft = smoothstep(0.4, 0.62, linePatch) * smoothstep(0.36, 0.6, lineBreak);",
+      "  waterCore *= 0.06 + 0.72 * lineSoft;",
+      "  waterGlow *= 0.05 + 0.7 * lineSoft;",
       "  float crestSpark = pow(max(sin(across * 11.0 + flow * 1.4), 0.0), 14.0);",
       "  float crestWave = smoothstep(0.016, 0.036, riverWave(vXz, uTime)) * (0.25 + 0.75 * crestSpark);",
       "  vec3 water = uSplash * 0.28 + uFog * 0.1;",
-      "  water += uSplash * waterGlow * 0.28 * (0.82 + 0.18 * uKick);",
-      "  water += mix(uSplash, vec3(1.0), 0.35) * waterCore * (0.9 + 0.2 * uKick);",
+      "  water += uSplash * waterGlow * 0.2 * (0.82 + 0.18 * uKick);",
+      "  water += mix(uSplash, vec3(1.0), 0.28) * waterCore * (0.55 + 0.15 * uKick);",
       "  water += uTint * crestWave * (0.55 + 0.45 * uKick) * 0.55;",
       "  col = mix(col, water, river);",
       "  // Thin bank line on the waterline.",
