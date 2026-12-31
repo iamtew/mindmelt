@@ -145,18 +145,19 @@ Built.
 **A dark corridor rush. Five phases. Mechanical morphs. Centered fold in bursts.**
 
 - Meat Bag opens `http://localhost:8000/folded-rush/` or points an OBS browser source at that URL. The page loops by itself. No controls. Opaque dark fill, full frame.
-- The camera rushes forward through a corridor of repeating 3D geometry. Slices wrap so the rush never ends. Inner rings, outer rings, cores, hoops, wall pattern, and camera sway run on different clocks.
-- Five phases, 12 seconds each, then the first look again: cyan octahedra, amber cubes, green icosahedra, violet tetrahedra, magenta dodecahedra. Each slice has an inner ring of five, an outer ring of seven, and a core. Solids share one mesh. After a hold, that mesh rebuilds into the next solid.
+- The camera rushes forward through a corridor of repeating 3D geometry. Slices wrap so the rush never ends. Inner rings, outer rings, hoops, wall pattern, and camera sway run on different clocks.
+- Five phases, 12 seconds each, then the first look again: cyan octahedra, amber cubes, green icosahedra, violet tetrahedra, magenta dodecahedra. Each slice has an inner ring of five and an outer ring of seven. Solids share one mesh. After a hold, that mesh rebuilds into the next solid.
+- Slices fade as they near the camera and recycle while still in front of it. Nothing sits on the view axis.
 - Wall patterns change with the phase: triangles, rings, squares, diamonds, gears. No hex wall, no fog sheets, and no cloth veil.
 - Most of each phase is a straight rush. Near the end, a centered mirror fold takes over, then lets go as the next phase arrives. The fold stays locked to the center of the rush, symmetric left/right and top/bottom. Even phases open from the center out. Odd phases close in from the edges.
 - Three.js draws the corridor, the solids, and the patterned wall. PixiJS composites that frame and applies the fold bursts.
-- Reuse `.cursor/rules/melt.mdc`: `docs/folded-rush/index.html` and a Melts link in `docs/index.html`. Load PixiJS and Three.js from `docs/vendor/`. The trap is a CDN script, a racer-speed tunnel, a fold that sweeps in from the left, a fold on the whole time, a torus morph on a sphere-like mesh, a manual page, a package manifest, or a second server. Time must wrap: a rAF timestamp can sit slightly before `performance.now()`, and a negative time makes the phase index -1.
+- Reuse `.cursor/rules/melt.mdc`: `docs/folded-rush/index.html` and a Melts link in `docs/index.html`. Load PixiJS and Three.js from `docs/vendor/`. The trap is a CDN script, a racer-speed tunnel, a fold that sweeps in from the left, a fold on the whole time, a torus morph on a sphere-like mesh, a core on the view axis, slices that pass through the camera, a manual page, a package manifest, or a second server. Time must wrap: a rAF timestamp can sit slightly before `performance.now()`, and a negative time makes the phase index -1.
 
 **Files:** `docs/folded-rush/index.html` (the loop). `docs/index.html` (link to `folded-rush/`). Not `spec/spec.md`. Not `docs/md/`. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vitruvian-man/`. Not `docs/vendor/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
 
-**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and watch: a dark corridor rush, octahedra holding, then rebuilding into cubes, a wall pattern change, and a centered fold burst. Confirm one burst opens from the center and the next closes in from the edges. Confirm the loop returns to the cyan octahedra. Confirm `docs/index.html` links to `folded-rush/`. Confirm PixiJS and Three.js load from `docs/vendor/`, not a CDN. Do not start a second server.
+**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and watch: a dark corridor rush, octahedra holding, then rebuilding into cubes, a wall pattern change, and a centered fold burst. Confirm one burst opens from the center and the next closes in from the edges. Confirm objects fade before they reach the camera and the center of the view stays open. Confirm the loop returns to the cyan octahedra. Confirm `docs/index.html` links to `folded-rush/`. Confirm PixiJS and Three.js load from `docs/vendor/`, not a CDN. Do not start a second server.
 
-Live check: open `http://localhost:8000/folded-rush/` and watch octahedra rebuild into cubes, plus one fold burst.
+Live check: open `http://localhost:8000/folded-rush/` and watch octahedra rebuild into cubes, one fold burst, and that objects do not flash into the camera.
 
 Rejected. Do not bring these back:
 
@@ -164,6 +165,7 @@ Rejected. Do not bring these back:
 - A fold that sweeps from the left toward the center, a fold on the whole time, or no fold.
 - The between-veils fog, cloth veil, or hex wall.
 - A torus morph on the shared sphere-like mesh. That mesh cannot open a hole, so the torus reads as a blob.
+- A core on the view axis, or slices that pass through the camera and flash the frame.
 - Open space with no corridor, or rings only with no solids.
 - Controls, a manual page, a package manifest, or a CDN.
 - Building `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold` as part of this item.
@@ -174,3 +176,4 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag called `vitruvian-man` weak and asked to hide it. Landing list no longer links to it. Comment in `docs/index.html` notes work-in-progress. Page still at `docs/vitruvian-man/`. Spec and manual now allow a work-in-progress melt off the landing list. Trap: putting the Melts link back before Meat Bag says it is ready.
 - 2026-12-31: Meat Bag said the `folded-rush` burst folded from the left toward the center. The fold is now locked to the rush center. Even phases open from the center. Odd phases close in from the edges. File: `docs/folded-rush/index.html`. Trap: folding by angle, which wraps on the left.
 - 2026-12-31: Meat Bag marked the first `folded-rush` live check passed, then asked to push it further because it still looked like between veils. The copied fog, veil, and hex are gone. Solids rebuild on one mesh. Rings and wall run on different clocks. Phase 1 is cubes, not tori. File: `docs/folded-rush/index.html`. Trap: morphing that mesh into a torus.
+- 2026-12-31: Meat Bag said objects hit the `folded-rush` camera head-on and flashed. Cores on the view axis are gone. Slices fade near the camera and recycle while still in front of it. File: `docs/folded-rush/index.html`. Trap: wrapping a slice after it has already crossed the camera.
