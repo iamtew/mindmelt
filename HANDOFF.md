@@ -172,7 +172,7 @@ Rejected. Do not bring these back:
 
 ## folded-rush-settings
 
-Built. Live check unconfirmed.
+Built. Live-checked.
 
 `docs/folded-rush/` is already on the Melts list and live-checked. This item adds a settings menu and a global speed clock to that melt. Audio sync is out. A browser page cannot hear a playback device, and Meat Bag rejected that path.
 
@@ -222,3 +222,4 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag dropped audio sync. A page cannot hear Speakers, and the retries wasted the session. `folded-rush-music` is now `folded-rush-settings`. Audio capture, the device list, and the beat hits are gone. The menu draws a Pixi panel and a folded preview of the Three.js corridor. Speed is bipolar around 120bpm: left 60, right 210. Fold, spin, and sway change the rush. File: `docs/folded-rush/index.html`. Trap: resetting animation time when speed changes, and leaving the old audio permission prompt in the menu. Live check still open: move the sliders and watch the rush.
 - 2026-12-31: Meat Bag said the settings menu was jacked. The corridor preview left a hole in the panel. The preview is gone. Each control now has a reset button, the same job as the Sesh Helpers restore button. File: `docs/folded-rush/index.html`. Icon: `docs/vendor/tabler-icons/restore.svg`. Trap: leaving the preview margin in the menu after the preview is removed. Live check still open: move the sliders, reset them, and watch the rush.
 - 2026-12-31: Meat Bag said the menu looked ugly and the labels did not say what they do. The panel now uses custom sliders, and each label shows a hover explanation. File: `docs/folded-rush/index.html`. Trap: a tooltip that covers the menu header. Live check still open: hover the labels, move the sliders, and reset them.
+- 2026-12-31: Meat Bag marked the `folded-rush-settings` live check passed: overlay cog, menu, hover labels, sliders, and resets.
