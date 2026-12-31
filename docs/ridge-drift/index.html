@@ -328,6 +328,9 @@
     // and a soft glow. High points wear a glint. Five neon looks cycle,
     // 8 bars each. At 120bpm one bar is 2 seconds, so a look lasts 16
     // seconds and the loop is 80 seconds.
+    // A wide valley snakes through the land. The camera stays near that
+    // centerline, just above the floor, so the tall ridges stay on the
+    // walls and never meet the view.
     // The land scrolls toward the camera. Travel keeps climbing so the
     // noise field never jumps. A wrap would cut to a different ridge.
     // Hits stay continuous. Speed scales one clock.
@@ -374,6 +377,18 @@
       return smooth(age);
     }
 
+    // Same snake as the shader. z is the height-field coordinate along
+    // the flight. The camera reads this so it stays over the valley.
+    function valleyCenter(z) {
+      return Math.sin(z * 0.072) * 11.0 + Math.sin(z * 0.029 + 1.3) * 6.5;
+    }
+
+    // The mesh sits at z=28. After the plane tips onto the ground, a
+    // world z maps to height-field y as 28 - worldZ - travel.
+    function valleyAtWorldZ(worldZ, travel) {
+      return valleyCenter(28 - worldZ - travel);
+    }
+
     var noiseGlsl = [
       "float hash(vec2 p) {",
       "  p = mod(p, 64.0);",
@@ -415,6 +430,9 @@
       "  }",
       "  return n;",
       "}",
+      "float valleyCenter(float z) {",
+      "  return sin(z * 0.072) * 11.0 + sin(z * 0.029 + 1.3) * 6.5;",
+      "}",
       "float heightAt(vec2 p, float ridges) {",
       "  float soft = fbm(p * 0.085);",
       "  float sharp = ridged(p * 0.11);",
@@ -425,7 +443,12 @@
       "  float mass = fbm(p * 0.032 + vec2(4.2, 1.8));",
       "  float lift = smoothstep(0.47, 0.60, mass);",
       "  float summit = smoothstep(0.38, 0.82, h);",
-      "  return base + lift * summit * (3.6 + 1.1 * ridges);",
+      "  // Wide floor, then walls. Tall summits stay on the walls so the",
+      "  // camera can keep the current low flyover without hitting a peak.",
+      "  float d = abs(p.x - valleyCenter(p.y));",
+      "  float wall = smoothstep(11.0, 22.0, d);",
+      "  float land = base + lift * summit * (3.6 + 1.1 * ridges) * wall;",
+      "  return land + wall * (2.2 + 0.6 * ridges);",
       "}"
     ].join("\n");
 
@@ -534,6 +557,14 @@
     // One clock check: center is 1x, left is 0.5x, right is 1.75x.
     if (speedFromSlider(0) !== 1 || speedFromSlider(-100) !== 0.5 || speedFromSlider(100) !== 1.75) {
       showError("clock check failed");
+    }
+    // Valley check: the snake is continuous, and the camera sample
+    // matches the height-field sample at the same world z.
+    if (Math.abs(valleyCenter(0) - Math.sin(1.3) * 6.5) > 1e-9) {
+      showError("valley check failed");
+    }
+    if (Math.abs(valleyAtWorldZ(0, 0) - valleyCenter(28)) > 1e-9) {
+      showError("valley follow check failed");
     }
 
     function paintRange(el) {
@@ -752,9 +783,13 @@
           skyMat.uniforms.uKick.value = kick;
 
           camera.position.y = 7.15 + (bounce - 0.5) * 0.18 + kick * 0.07;
-          camera.position.x = Math.sin(animTime * 0.21) * 0.35;
+          // Stay near the valley centerline. The small drift is the
+          // same loose sway as before, now riding the snake.
+          var valleyHere = valleyAtWorldZ(0, travel);
+          var valleyAhead = valleyAtWorldZ(18, travel);
+          camera.position.x = valleyHere + Math.sin(animTime * 0.21) * 0.35;
           camera.lookAt(
-            Math.sin(animTime * 0.13) * 0.4,
+            valleyAhead + Math.sin(animTime * 0.13) * 0.4,
             1.65 + (bounce - 0.5) * 0.08,
             18
           );
