@@ -138,7 +138,7 @@ Rejected. Do not bring these back:
 
 ## folded-rush
 
-Built.
+Built. Live-checked.
 
 `docs/folded-rush/index.html` is the loop. The landing page links to `folded-rush/`. Three.js r188 and PixiJS 8.24.0 were already in `docs/vendor/`.
 
@@ -177,3 +177,4 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag said the `folded-rush` burst folded from the left toward the center. The fold is now locked to the rush center. Even phases open from the center. Odd phases close in from the edges. File: `docs/folded-rush/index.html`. Trap: folding by angle, which wraps on the left.
 - 2026-12-31: Meat Bag marked the first `folded-rush` live check passed, then asked to push it further because it still looked like between veils. The copied fog, veil, and hex are gone. Solids rebuild on one mesh. Rings and wall run on different clocks. Phase 1 is cubes, not tori. File: `docs/folded-rush/index.html`. Trap: morphing that mesh into a torus.
 - 2026-12-31: Meat Bag said objects hit the `folded-rush` camera head-on and flashed. Cores on the view axis are gone. Slices fade near the camera and recycle while still in front of it. File: `docs/folded-rush/index.html`. Trap: wrapping a slice after it has already crossed the camera.
+- 2026-12-31: Meat Bag marked the `folded-rush` live check passed: octahedra rebuild into cubes, one fold burst, and objects do not flash into the camera.
