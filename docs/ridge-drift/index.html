@@ -443,7 +443,7 @@
       "  vec3 p = position;",
       "  // PlaneGeometry sits in XY. Height goes on Z, then the mesh",
       "  // rotates so Z becomes world up.",
-      "  vec2 xz = vec2(p.x, p.y + uTravel);",
+      "  vec2 xz = vec2(p.x, p.y - uTravel);",
       "  float h = heightAt(xz, uRidges);",
       "  p.z = h;",
       "  vH = h;",
