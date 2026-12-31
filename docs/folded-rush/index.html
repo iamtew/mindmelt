@@ -30,7 +30,8 @@
   <canvas id="melt"></canvas>
   <script type="module">
     // Groovy corridor rush. Five phases, 12s each, then the first look again.
-    // Three.js draws the 3D corridor. PixiJS folds it in kaleidoscope bursts
+    // Fold bursts stay locked to the center of the rush.
+    // Three.js draws the 3D corridor. PixiJS folds it in centered bursts
     // and lays two fog sheets, a veil, and a vignette on top.
     // Time wraps so a long OBS session keeps its precision.
     import * as THREE from "three";
@@ -57,7 +58,8 @@
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
     function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 
-    // Kaleidoscope stays off for most of a phase, then takes over and lets go.
+    // Fold stays off for most of a phase, then takes over and lets go.
+    // Even phases open from the center. Odd phases close in from the edges.
     function burstAmount(age) {
       if (age < 0.52) return 0;
       if (age < 0.7) return smooth((age - 0.52) / 0.18);
@@ -254,7 +256,7 @@
       "out vec4 finalColor;",
       "uniform sampler2D uTexture;",
       "uniform float uFold;",
-      "uniform float uSpin;",
+      "uniform float uMode;",
       "uniform float uTime;",
       "uniform float uAspect;",
       "uniform float uVeil;",
@@ -270,24 +272,30 @@
       "  vec2 m = mod(uv, 2.0);",
       "  return mix(m, 2.0 - m, step(vec2(1.0), m));",
       "}",
-      "vec2 kaleido(vec2 uv) {",
-      "  vec2 p = uv - 0.5;",
-      "  p.x *= uAspect;",
-      "  float r = length(p);",
-      "  float a = atan(p.y, p.x) + uSpin;",
-      "  float sector = 6.2831853 / 6.0;",
-      "  a = mod(a, sector);",
-      "  a = abs(a - sector * 0.5);",
-      "  vec2 q = vec2(cos(a), sin(a)) * r;",
-      "  q.x /= uAspect;",
-      "  return mirrorUv(q + 0.5);",
+      "vec2 foldCenter(vec2 uv) {",
+      "  vec2 p = (uv - 0.5) * vec2(uAspect, 1.0);",
+      "  p = abs(p);",
+      "  if (p.y > p.x) p = p.yx;",
+      "  p.x /= uAspect;",
+      "  return mirrorUv(p + 0.5);",
+      "}",
+      "float foldMask(float r, float maxR) {",
+      "  float edge = 0.07;",
+      "  if (uMode < 0.5) {",
+      "    float reach = uFold * maxR;",
+      "    return 1.0 - smoothstep(reach - edge, reach + edge, r);",
+      "  }",
+      "  float inner = (1.0 - uFold) * maxR;",
+      "  return smoothstep(inner - edge, inner + edge, r) * step(0.001, uFold);",
       "}",
       "void main() {",
       "  vec2 uv = vTextureCoord;",
-      "  vec2 folded = kaleido(uv);",
-      "  uv = mix(uv, folded, uFold);",
-      "  uv = mirrorUv(uv);",
-      "  vec3 col = texture(uTexture, uv).rgb;",
+      "  vec2 pFold = (uv - 0.5) * vec2(uAspect, 1.0);",
+      "  float maxR = length(vec2(0.5 * uAspect, 0.5));",
+      "  float mask = foldMask(length(pFold), maxR);",
+      "  vec3 raw = texture(uTexture, uv).rgb;",
+      "  vec3 folded = texture(uTexture, foldCenter(uv)).rgb;",
+      "  vec3 col = mix(raw, folded, mask);",
       "  vec2 p = (vTextureCoord - 0.5) * vec2(uAspect, 1.0);",
       "  float far = smoke(p * 0.7 + vec2(sin(uTime), cos(uTime)) * 0.35, uTime);",
       "  float near = smoke(p * 1.6 + vec2(cos(uTime * 1.7), sin(uTime * 1.7)) * 0.28, uTime * 1.8);",
@@ -359,7 +367,7 @@
         resources: {
           meltUniforms: {
             uFold: { value: 0, type: "f32" },
-            uSpin: { value: 0, type: "f32" },
+            uMode: { value: 0, type: "f32" },
             uTime: { value: 0, type: "f32" },
             uAspect: { value: 1, type: "f32" },
             uVeil: { value: 0, type: "f32" },
@@ -465,7 +473,7 @@
           ];
           var uniforms = foldFilter.resources.meltUniforms.uniforms;
           uniforms.uFold = burst;
-          uniforms.uSpin = t * 0.15;
+          uniforms.uMode = id % 2;
           uniforms.uTime = t;
           uniforms.uVeil = burst * 0.85 + fadeNext * 0.35;
           uniforms.uFog[0] = fog[0];

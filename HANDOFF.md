@@ -142,25 +142,25 @@ Built.
 
 `docs/folded-rush/index.html` is the loop. The landing page links to `folded-rush/`. Three.js r188 and PixiJS 8.24.0 were already in `docs/vendor/`.
 
-**A dark corridor rush. Five phases. Kaleidoscope in bursts. Groovy, not a racer tunnel.**
+**A dark corridor rush. Five phases. Centered fold in bursts. Groovy, not a racer tunnel.**
 
 - Meat Bag opens `http://localhost:8000/folded-rush/` or points an OBS browser source at that URL. The page loops by itself. No controls. Opaque dark fill, full frame.
 - The camera rushes forward through a corridor of repeating 3D geometry. Slices wrap so the rush never ends. Motion stays groovy: sway, pulse, and a slow fold, not a high-speed racer.
 - Five phases, 12 seconds each, then the first look again: cyan octahedra, amber tori, green icosahedra, violet tetrahedra, magenta dodecahedra. Color and fog change with the phase. Solids warp while they travel, and they morph into the next solid across the phase change.
-- Most of each phase is a straight rush. Near the end, a 6-fold kaleidoscope takes over, then lets go as the next phase arrives.
-- Three.js draws the corridor, the solids, and the hex wall. PixiJS composites that frame, applies the kaleidoscope bursts, and lays two fog sheets, a veil, and a vignette on top, the same layering idea as between veils.
-- Reuse `.cursor/rules/melt.mdc`: `docs/folded-rush/index.html` and a Melts link in `docs/index.html`. Load PixiJS and Three.js from `docs/vendor/`. The trap is a CDN script, a racer-speed tunnel, kaleidoscope on the whole time, a manual page, a package manifest, or a second server. Time must wrap: a rAF timestamp can sit slightly before `performance.now()`, and a negative time makes the phase index -1.
+- Most of each phase is a straight rush. Near the end, a centered mirror fold takes over, then lets go as the next phase arrives. The fold stays locked to the center of the rush, symmetric left/right and top/bottom. Even phases open from the center out. Odd phases close in from the edges.
+- Three.js draws the corridor, the solids, and the hex wall. PixiJS composites that frame, applies the fold bursts, and lays two fog sheets, a veil, and a vignette on top, the same layering idea as between veils.
+- Reuse `.cursor/rules/melt.mdc`: `docs/folded-rush/index.html` and a Melts link in `docs/index.html`. Load PixiJS and Three.js from `docs/vendor/`. The trap is a CDN script, a racer-speed tunnel, a fold that sweeps in from the left, a fold on the whole time, a manual page, a package manifest, or a second server. Time must wrap: a rAF timestamp can sit slightly before `performance.now()`, and a negative time makes the phase index -1.
 
 **Files:** `docs/folded-rush/index.html` (the loop). `docs/index.html` (link to `folded-rush/`). Not `spec/spec.md`. Not `docs/md/`. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vitruvian-man/`. Not `docs/vendor/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
 
-**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and watch: a dark corridor rush, solids warping, a kaleidoscope burst near the end of a phase, then the next solid and color. Confirm the loop returns to the cyan octahedra. Confirm `docs/index.html` links to `folded-rush/`. Confirm PixiJS and Three.js load from `docs/vendor/`, not a CDN. Do not start a second server.
+**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and watch: a dark corridor rush, solids warping, a centered fold burst near the end of a phase, then the next solid and color. Confirm one burst opens from the center and the next closes in from the edges. Confirm the loop returns to the cyan octahedra. Confirm `docs/index.html` links to `folded-rush/`. Confirm PixiJS and Three.js load from `docs/vendor/`, not a CDN. Do not start a second server.
 
-Live check: open `http://localhost:8000/folded-rush/` and watch one phase change plus one kaleidoscope burst.
+Live check: open `http://localhost:8000/folded-rush/` and watch one center-out burst and one edges-in burst.
 
 Rejected. Do not bring these back:
 
 - A drug-related name, a bright full-frame visual, or a racer-speed tunnel.
-- Kaleidoscope on the whole time, or no kaleidoscope.
+- A fold that sweeps from the left toward the center, a fold on the whole time, or no fold.
 - Open space with no corridor, or rings only with no solids.
 - Controls, a manual page, a package manifest, or a CDN.
 - Building `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold` as part of this item.
@@ -169,3 +169,4 @@ Rejected. Do not bring these back:
 
 - 2026-12-31: Meat Bag marked `vitruvian-man` live check passed. Built `folded-rush` after the picture interview. Files: `docs/folded-rush/index.html`, `docs/index.html`. Trap: negative loop time on the first rAF frame.
 - 2026-12-31: Meat Bag called `vitruvian-man` weak and asked to hide it. Landing list no longer links to it. Comment in `docs/index.html` notes work-in-progress. Page still at `docs/vitruvian-man/`. Spec and manual now allow a work-in-progress melt off the landing list. Trap: putting the Melts link back before Meat Bag says it is ready.
+- 2026-12-31: Meat Bag said the `folded-rush` burst folded from the left toward the center. The fold is now locked to the rush center. Even phases open from the center. Odd phases close in from the edges. File: `docs/folded-rush/index.html`. Trap: folding by angle, which wraps on the left.
