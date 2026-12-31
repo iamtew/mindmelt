@@ -178,8 +178,8 @@ Built. Live check failed, then fixed. Live check unconfirmed.
 
 **A small ink menu, a loopback beat clock, and polyrhythmic hits on the rush.**
 
-- Meat Bag opens `http://localhost:8000/folded-rush/`. The melt still loops by itself. Clean output is the default: cog, speaker, and menu stay hidden. Double-click the background opens the menu. Clicking a visible cog also opens it. Close with the menu close icon.
-- The cog sits in the bottom right, about `1.5rem`, blended into the melt. When beats are heard, a speaker icon sits next to the cog. When nothing is heard, the speaker stays off.
+- Meat Bag opens `http://localhost:8000/folded-rush/`. The melt still loops by itself. The cog is visible in the corner from the start so it can be clicked. Clicking the cog or double-clicking the background opens the menu. Close with the menu close icon. In an OBS browser source the cog, speaker, and menu stay hidden.
+- The cog sits in the bottom right, about `1.5rem`, blended into the melt with `mix-blend-mode: overlay`. When beats are heard, a speaker icon sits next to the cog. When nothing is heard, the speaker stays off.
 - The menu is a thin ink panel: near-black, hairline border, no blur, Tabler icons, quiet type. It does not copy the Sesh Helpers glass look.
 - First controls are audio only: on/off, and a device picker when more than one input exists. No BPM slider, no copy-URL buttons, and no extra look controls in this pass.
 - The page listens to a system loopback device such as Stereo Mix. It does not read the OBS mixer. The browser asks for permission on a click. Stereo Mix is often disabled in Windows sound settings.
@@ -189,15 +189,16 @@ Built. Live check failed, then fixed. Live check unconfirmed.
 
 **Files:** `docs/folded-rush/index.html` (menu, audio clock, beat ratios). `docs/vendor/tabler-icons/` plus that library's license. Not `docs/index.html`. Not `spec/spec.md`. Not `docs/md/`. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vitruvian-man/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
 
-**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and confirm the frame is clean. Double-click to open the ink menu. Confirm the cog is bottom right when chrome is shown. Turn audio on, allow a loopback device, and play music: the speaker appears, and travel, rings, hoops, and wall hit on the locked ratios. Stop the music: the speaker goes off and the 120bpm clock keeps those ratios. Confirm Tabler loads from `docs/vendor/`, not a CDN. Do not start a second server.
+**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and confirm the overlay-blended cog is visible in the bottom right. Click it to open the ink menu. Turn audio on, allow a loopback device, and play music: the speaker appears, and travel, rings, hoops, and wall hit on the locked ratios. Stop the music: the speaker goes off and the 120bpm clock keeps those ratios. Confirm Tabler loads from `docs/vendor/`, not a CDN. Do not start a second server.
 
-Live check: open `http://localhost:8000/folded-rush/`, confirm clean default output, open the menu, then play music through loopback and watch the speaker plus the offset beat hits.
+Live check: open `http://localhost:8000/folded-rush/`, confirm the overlay cog is visible and clickable, open the menu, then play music through loopback and watch the speaker plus the offset beat hits.
 
 Rejected. Do not bring these back:
 
 - The Sesh Helpers glass menu, Better VCR title type, or cyan accent chrome.
 - A microphone-only default, or reading the OBS mixer.
-- Chrome visible on the default OBS URL.
+- Chrome visible in an OBS browser source.
+- Hiding the cog on the local page.
 - A first-pass BPM slider, copy-URL buttons, or a pile of look controls.
 - Every moving part hitting the same beat.
 - Driving phase morph or the fold burst from the beat in this pass.
@@ -214,3 +215,4 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag asked for a `folded-rush` settings menu and music clock. Decided, not built. Files when built: `docs/folded-rush/index.html`, `docs/vendor/tabler-icons/`. Trap: Sesh Helpers glass chrome, OBS mixer capture, or every part hitting the same beat.
 - 2026-12-31: Built `folded-rush-music`. Files: `docs/folded-rush/index.html`, `docs/vendor/tabler-icons/` (`settings.svg`, `volume.svg`, `x.svg`, `LICENSE`). Default URL stays clean. Double-click opens the ink menu. Audio prefers a loopback device after permission. Silence keeps the 120bpm ratios. Trap: resetting the wall clock on every onset, which would make the wall hit with every beat. Live check still open: play music through loopback and watch the speaker plus the offset hits.
 - 2026-12-31: Meat Bag said `folded-rush` stuttered back and forth and had no settings menu. Live sample: travel stayed forward, wall time reversed on each wall hit, inner scale snapped back after each beat. The wall hit had added a decaying offset to `uTime`. Hits are smaller now, and wall time only moves forward. Double-click still opens the menu. File: `docs/folded-rush/index.html`. Trap: adding a decaying hit onto a clock that should only advance.
+- 2026-12-31: Meat Bag said the cog looked like plain white with opacity, and that it must be visible on the local page from the start. The cog now uses `mix-blend-mode: overlay` and stays in the corner unless the page is an OBS browser source (`window.obsstudio`). File: `docs/folded-rush/index.html`. Trap: hiding the cog until a double-click.

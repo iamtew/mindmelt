@@ -19,10 +19,11 @@
       height: 100%;
     }
     #scene { visibility: hidden; }
-    /* Clean OBS default: chrome stays off until a double-click. */
-    #chrome, #menu { display: none; }
-    body.chrome-on #chrome { display: flex; }
+    /* Local page shows the cog. OBS browser source hides chrome. */
+    #menu { display: none; }
     body.menu-on #menu { display: block; }
+    html.obs #chrome, html.obs #menu { display: none; }
+    html.obs.menu-on #menu { display: block; }
     .icon {
       display: block;
       width: 1.5rem;
@@ -43,11 +44,11 @@
       right: 0.85rem;
       bottom: 0.85rem;
       z-index: 2;
+      display: flex;
       align-items: center;
       gap: 0.45rem;
-      color: #efe8d8;
-      mix-blend-mode: screen;
-      opacity: 0.7;
+      color: #fff;
+      mix-blend-mode: overlay;
       pointer-events: none;
     }
     #cog {
@@ -114,6 +115,12 @@
   <script src="../vendor/pixi/pixi.min.js"></script>
 </head>
 <body>
+  <script>
+    // OBS injects window.obsstudio. Hide chrome there so the source stays clean.
+    if (window.obsstudio || /OBS\//i.test(navigator.userAgent)) {
+      document.documentElement.classList.add("obs");
+    }
+  </script>
   <canvas id="scene"></canvas>
   <canvas id="melt"></canvas>
   <div id="chrome">
@@ -696,11 +703,12 @@
       var cog = document.getElementById("cog");
       var close = document.getElementById("close");
       function openMenu() {
-        document.body.classList.add("chrome-on");
         document.body.classList.add("menu-on");
+        document.documentElement.classList.add("menu-on");
       }
       function closeMenu() {
         document.body.classList.remove("menu-on");
+        document.documentElement.classList.remove("menu-on");
       }
       function onDblClick(event) {
         if (event.target.closest("#menu") || event.target.closest("#chrome")) return;
@@ -845,7 +853,7 @@
             }
           }
           decayHits(dt);
-          setSpeaker(heard && document.body.classList.contains("chrome-on"));
+          setSpeaker(heard && !document.documentElement.classList.contains("obs"));
 
           var morphKey = id + ":" + morph.toFixed(3);
           if (morphKey !== lastMorphKey) {
