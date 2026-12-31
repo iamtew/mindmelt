@@ -258,10 +258,11 @@ Rejected. Do not bring these back:
 - 2026-12-31: Check pass found `folded-rush` resize wrote `lastW`/`lastH` before the texture rebuild finished. A throw after that write made the next frame skip the retry. Those two values now update only after the sprite matches the window. File: `docs/folded-rush/index.html`. Trap: recording the new size before the resize work is done.
 - 2026-12-31: Check pass found `folded-rush` destroyed the old canvas texture before `sceneTex` pointed at the new one. A throw in destroy left the frame loop updating a texture the sprite no longer used. Resize now swaps `sceneTex` first, then destroys the previous texture. File: `docs/folded-rush/index.html`. Trap: destroying the old canvas texture while `sceneTex` still names it.
 - 2026-12-31: Meat Bag marked the `folded-rush-mobile` live check passed: the corridor stays centered and fills the frame on a phone.
+- 2026-12-31: Meat Bag marked the `folded-rush-phrases` live check passed: an 8-bar phase, a 4-bar ripple, an 8-bar burn and shock, and the fold after the ripple.
 
 ## folded-rush-phrases
 
-Built. Live check still open.
+Built. Live-checked.
 
 `docs/folded-rush/` already loops on the 120bpm clock. This item puts the rare hits on that same clock, in bars. One bar is 4 beats. At 120bpm a bar is 2 seconds.
 
@@ -279,6 +280,8 @@ Built. Live check still open.
 **Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and watch one 8-bar phase. Confirm a ripple near the middle of the phase, a burn and shock at the start of a phase, and a centered fold in the last two bars. Confirm the speed slider still reads 120 at center and the hits stay on the slowed or sped groove. Do not start a second server.
 
 Live check: open `http://localhost:8000/folded-rush/`, watch an 8-bar phase, a 4-bar ripple, an 8-bar burn and shock, and the fold after the ripple.
+
+Live-checked: Meat Bag confirmed an 8-bar phase, a 4-bar ripple, an 8-bar burn and shock, and the fold after the ripple.
 
 Rejected. Do not bring these back:
 
