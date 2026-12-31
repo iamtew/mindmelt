@@ -1023,8 +1023,6 @@
         var w = Math.max(1, meltCanvas.clientWidth || window.innerWidth);
         var h = Math.max(1, meltCanvas.clientHeight || window.innerHeight);
         if (w === lastW && h === lastH && sceneCanvas.width === w && sceneCanvas.height === h && meltCanvas.width === w && meltCanvas.height === h) return;
-        lastW = w;
-        lastH = h;
         renderer.setSize(w, h, false);
         // Pixi skips resize when its cached size is unchanged, even if the
         // canvas buffer was reset. Nudge the size so the buffer matches again.
@@ -1048,6 +1046,10 @@
         sprite.width = w;
         sprite.height = h;
         foldFilter.resources.meltUniforms.uniforms.uAspect = w / h;
+        // Record the size only after the sprite matches it. A throw above
+        // must leave lastW/lastH stale so the next frame retries.
+        lastW = w;
+        lastH = h;
       }
 
       var lastMs = performance.now();
