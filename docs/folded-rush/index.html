@@ -1037,10 +1037,14 @@
         // rebuild the texture when the canvas size changes. skipCache so
         // Texture.from does not hand back the stale canvas texture.
         if (sceneTex.width !== w || sceneTex.height !== h) {
+          var prevTex = sceneTex;
           var nextTex = PIXI.Texture.from(sceneCanvas, true);
           sprite.texture = nextTex;
-          sceneTex.destroy(true);
+          // Point sceneTex at the live texture before destroying the old
+          // one. A throw in destroy must not leave the frame loop updating
+          // a texture the sprite no longer uses.
           sceneTex = nextTex;
+          prevTex.destroy(true);
         }
         if (sceneTex.source && sceneTex.source.update) sceneTex.source.update();
         sprite.width = w;
