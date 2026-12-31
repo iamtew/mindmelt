@@ -19,6 +19,94 @@
       height: 100%;
     }
     #scene { visibility: hidden; }
+    /* Clean OBS default: chrome stays off until a double-click. */
+    #chrome, #menu { display: none; }
+    body.chrome-on #chrome { display: flex; }
+    body.menu-on #menu { display: block; }
+    .icon {
+      display: block;
+      width: 1.5rem;
+      height: 1.5rem;
+      background: currentColor;
+      -webkit-mask: var(--icon) center / contain no-repeat;
+      mask: var(--icon) center / contain no-repeat;
+    }
+    #cog .icon { --icon: url("../vendor/tabler-icons/settings.svg"); }
+    #speaker { --icon: url("../vendor/tabler-icons/volume.svg"); }
+    #close .icon {
+      --icon: url("../vendor/tabler-icons/x.svg");
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+    #chrome {
+      position: fixed;
+      right: 0.85rem;
+      bottom: 0.85rem;
+      z-index: 2;
+      align-items: center;
+      gap: 0.45rem;
+      color: #efe8d8;
+      mix-blend-mode: screen;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+    #cog {
+      pointer-events: auto;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    #speaker[hidden] { display: none; }
+    #menu {
+      position: fixed;
+      right: 0.85rem;
+      bottom: 2.9rem;
+      z-index: 3;
+      width: 16.5rem;
+      padding: 0.7rem 0.8rem 0.85rem;
+      background: #0a0908;
+      border: 1px solid #3a3630;
+      color: #c8c2b4;
+      font: 13px/1.45 "Segoe UI", sans-serif;
+    }
+    #menu header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.65rem;
+    }
+    #menu h1 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+    #close {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    #menu p { margin: 0.45rem 0 0; color: #8d877c; }
+    #audio-toggle, .device {
+      display: block;
+      width: 100%;
+      margin: 0.35rem 0 0;
+      padding: 0.35rem 0.45rem;
+      border: 1px solid #3a3630;
+      background: #0a0908;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .device[aria-pressed="true"] { border-color: #c8c2b4; }
+    #devices { margin-top: 0.55rem; }
   </style>
   <script type="importmap">
     { "imports": { "three": "../vendor/three/three.module.js" } }
@@ -28,6 +116,23 @@
 <body>
   <canvas id="scene"></canvas>
   <canvas id="melt"></canvas>
+  <div id="chrome">
+    <span id="speaker" class="icon" hidden aria-hidden="true"></span>
+    <button id="cog" type="button" aria-label="settings">
+      <span class="icon" aria-hidden="true"></span>
+    </button>
+  </div>
+  <div id="menu" role="dialog" aria-label="folded rush settings">
+    <header>
+      <h1>folded rush</h1>
+      <button id="close" type="button" aria-label="close">
+        <span class="icon" aria-hidden="true"></span>
+      </button>
+    </header>
+    <button id="audio-toggle" type="button">audio off</button>
+    <div id="devices" hidden></div>
+    <p id="audio-note">Stereo Mix is often disabled in Windows sound settings. The browser asks for permission on a click.</p>
+  </div>
   <script type="module">
     // Corridor rush with mechanical morphs. Five phases, 12s each.
     // Solids share one mesh and rebuild into the next solid.
@@ -406,6 +511,216 @@
       return group;
     }
 
+    // Beat clock. Heard beats follow the audio. Silence follows 120bpm.
+    // Travel and the inner ring hit every beat. Outer ring every other beat.
+    // Hoops turn every third beat. Wall steps 3 times in 2 beats, so the
+    // ratios meet again every six beats. Morph, fold, and camera stay off this clock.
+    var BPM = 120;
+    var beatInterval = 60 / BPM;
+    var nextBeatAt = 0;
+    var nextWallAt = 0;
+    var beatCount = 0;
+    var hitTravel = 0;
+    var hitInner = 0;
+    var hitOuter = 0;
+    var hitHoop = 0;
+    var hitWall = 0;
+    var hoopTurn = 0;
+    var wallStep = 0;
+    var heardUntil = 0;
+    var lastOnsetAt = -10;
+    var energyAvg = 0.02;
+    var audioOn = false;
+    var audioCtx = null;
+    var audioStream = null;
+    var analyser = null;
+    var timeData = null;
+    var freqData = null;
+    var chosenDevice = "";
+
+    function isLoopback(label) {
+      return /stereo mix|loopback|what u hear|wave out mix|cable output|vb-audio|blackhole|soundflower/i.test(label || "");
+    }
+
+    function fireBeat() {
+      beatCount += 1;
+      hitTravel = 1;
+      hitInner = 1;
+      if (beatCount % 2 === 0) hitOuter = 1;
+      if (beatCount % 3 === 0) {
+        hitHoop = 1;
+        hoopTurn += 0.42;
+      }
+    }
+
+    function fireWall() {
+      hitWall = 1;
+      wallStep += 1;
+    }
+
+    function decayHits(dt) {
+      var fade = Math.pow(0.02, dt);
+      hitTravel *= fade;
+      hitInner *= fade;
+      hitOuter *= fade;
+      hitHoop *= fade;
+      hitWall *= fade;
+    }
+
+    function tickInternal(nowSec) {
+      // Catch up if a frame arrived late, but do not dump a burst after a stall.
+      if (nowSec - nextBeatAt > 1.5) nextBeatAt = nowSec;
+      if (nowSec - nextWallAt > 1.5) nextWallAt = nowSec;
+      while (nowSec >= nextBeatAt) {
+        fireBeat();
+        nextBeatAt += beatInterval;
+      }
+      while (nowSec >= nextWallAt) {
+        fireWall();
+        nextWallAt += beatInterval * 2 / 3;
+      }
+    }
+
+    function readAudio(nowSec) {
+      if (!analyser || !timeData) return false;
+      analyser.getByteTimeDomainData(timeData);
+      analyser.getByteFrequencyData(freqData);
+      var sum = 0;
+      for (var i = 0; i < timeData.length; i++) {
+        var v = (timeData[i] - 128) / 128;
+        sum += v * v;
+      }
+      var rms = Math.sqrt(sum / timeData.length);
+      var bass = 0;
+      var bassBins = Math.min(12, freqData.length);
+      for (var b = 1; b < bassBins; b++) bass += freqData[b];
+      bass /= bassBins * 255;
+      var energy = rms * 0.55 + bass * 0.45;
+      energyAvg = energyAvg * 0.92 + energy * 0.08;
+      var silent = rms < 0.012;
+      if (!silent && energy > energyAvg * 1.38 && energy > 0.04 && nowSec - lastOnsetAt > 0.28) {
+        var gap = nowSec - lastOnsetAt;
+        if (gap > 0.28 && gap < 1.2) beatInterval = beatInterval * 0.7 + gap * 0.3;
+        lastOnsetAt = nowSec;
+        heardUntil = nowSec + 1.05;
+        fireBeat();
+        nextBeatAt = nowSec + beatInterval;
+      }
+      return !silent && nowSec < heardUntil;
+    }
+
+    function setSpeaker(on) {
+      var speaker = document.getElementById("speaker");
+      speaker.hidden = !on;
+    }
+
+    function stopAudio() {
+      if (audioStream) {
+        audioStream.getTracks().forEach(function (track) { track.stop(); });
+        audioStream = null;
+      }
+      analyser = null;
+      timeData = null;
+      freqData = null;
+    }
+
+    function fillDevices(devices) {
+      var box = document.getElementById("devices");
+      var inputs = devices.filter(function (d) { return d.kind === "audioinput"; });
+      box.innerHTML = "";
+      if (inputs.length < 2) {
+        box.hidden = true;
+        return;
+      }
+      box.hidden = false;
+      inputs.forEach(function (d) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "device";
+        btn.textContent = d.label || "input";
+        btn.setAttribute("aria-pressed", d.deviceId === chosenDevice ? "true" : "false");
+        btn.addEventListener("click", function () {
+          startAudio(d.deviceId);
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    async function startAudio(deviceId) {
+      var note = document.getElementById("audio-note");
+      try {
+        stopAudio();
+        var audio = {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        };
+        if (deviceId) audio.deviceId = { exact: deviceId };
+        audioStream = await navigator.mediaDevices.getUserMedia({ audio: audio });
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") await audioCtx.resume();
+        var source = audioCtx.createMediaStreamSource(audioStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 1024;
+        analyser.smoothingTimeConstant = 0.4;
+        source.connect(analyser);
+        timeData = new Uint8Array(analyser.fftSize);
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        var devices = await navigator.mediaDevices.enumerateDevices();
+        var inputs = devices.filter(function (d) { return d.kind === "audioinput"; });
+        var track = audioStream.getAudioTracks()[0];
+        chosenDevice = (track && track.getSettings && track.getSettings().deviceId) || deviceId || "";
+        // After the first permission grant, prefer a loopback device over the mic.
+        if (!deviceId) {
+          var loop = inputs.filter(function (d) { return isLoopback(d.label); })[0];
+          if (loop && loop.deviceId && loop.deviceId !== chosenDevice) {
+            await startAudio(loop.deviceId);
+            return;
+          }
+        }
+        fillDevices(devices);
+        audioOn = true;
+        document.getElementById("audio-toggle").textContent = "audio on";
+        note.textContent = "Listening. Play music on this PC. Stereo Mix is often disabled in Windows sound settings.";
+      } catch (err) {
+        audioOn = false;
+        stopAudio();
+        document.getElementById("audio-toggle").textContent = "audio off";
+        note.textContent = "Audio permission failed. The melt keeps the 120bpm clock.";
+      }
+    }
+
+    function bindMenu() {
+      var toggle = document.getElementById("audio-toggle");
+      var cog = document.getElementById("cog");
+      var close = document.getElementById("close");
+      function openMenu() {
+        document.body.classList.add("chrome-on");
+        document.body.classList.add("menu-on");
+      }
+      function closeMenu() {
+        document.body.classList.remove("menu-on");
+      }
+      document.addEventListener("dblclick", function (event) {
+        if (event.target.closest("#menu") || event.target.closest("#chrome")) return;
+        openMenu();
+      });
+      cog.addEventListener("click", openMenu);
+      close.addEventListener("click", closeMenu);
+      toggle.addEventListener("click", function () {
+        if (audioOn) {
+          audioOn = false;
+          stopAudio();
+          setSpeaker(false);
+          toggle.textContent = "audio off";
+          document.getElementById("audio-note").textContent = "Stereo Mix is often disabled in Windows sound settings. The browser asks for permission on a click.";
+          beatInterval = 60 / BPM;
+          return;
+        }
+        startAudio(chosenDevice);
+      });
+    }
+
     async function start() {
       if (!window.PIXI) {
         showError("PixiJS failed to load");
@@ -509,6 +824,26 @@
           var lookNext = PHASE_LOOK[next];
           var mixLook = morph;
 
+          var nowSec = (now - startMs) / 1000;
+          if (nowSec < 0) nowSec = 0;
+          var heard = audioOn && readAudio(nowSec);
+          if (!heard) tickInternal(nowSec);
+          else {
+            // Fill a missed kick so the ratios keep moving between onsets.
+            if (nowSec - nextBeatAt > 1.5) nextBeatAt = nowSec;
+            if (nowSec >= nextBeatAt + 0.18) {
+              fireBeat();
+              nextBeatAt += beatInterval;
+            }
+            if (nowSec - nextWallAt > 1.5) nextWallAt = nowSec;
+            while (nowSec >= nextWallAt) {
+              fireWall();
+              nextWallAt += beatInterval * 2 / 3;
+            }
+          }
+          decayHits(dt);
+          setSpeaker(heard && document.body.classList.contains("chrome-on"));
+
           var morphKey = id + ":" + morph.toFixed(3);
           if (morphKey !== lastMorphKey) {
             writeMorph(base, targets[id], targets[next], morph);
@@ -537,12 +872,12 @@
           data.hoopMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
           data.wallMat.uniforms.uWall.value.setRGB(wall[0], wall[1], wall[2]);
           data.wallMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
-          data.wallMat.uniforms.uTime.value = t * 0.37;
+          data.wallMat.uniforms.uTime.value = t * 0.37 + wallStep * 0.28 + hitWall * 0.12;
           data.wallMat.uniforms.uPattern.value = id;
           data.wallMat.uniforms.uPatternNext.value = next;
           data.wallMat.uniforms.uMix.value = morph;
 
-          travel += dt * SPEED * (1 + 0.06 * Math.sin(t * 0.7));
+          travel += dt * SPEED * (1 + 0.06 * Math.sin(t * 0.7) + 0.32 * hitTravel);
           var span = SLICES * GAP;
           var slices = data.slices;
           for (var s = 0; s < slices.length; s++) {
@@ -557,11 +892,11 @@
             var hoop = slice.getObjectByName("hoop");
             inner.rotation.z = t * 0.53 + s * 0.2;
             outer.rotation.z = -t * 0.31 - s * 0.14;
-            hoop.rotation.z = t * 0.23 + s * 0.05;
+            hoop.rotation.z = t * 0.23 + s * 0.05 + hoopTurn;
             hoop.rotation.x = Math.sin(t * 0.41 + s) * 0.08;
 
-            var pulseA = 1 + 0.07 * Math.sin(t * 2.3 + s);
-            var pulseB = 1 + 0.06 * Math.sin(t * 3.7 + s * 0.5);
+            var pulseA = 1 + 0.07 * Math.sin(t * 2.3 + s) + 0.16 * hitInner;
+            var pulseB = 1 + 0.06 * Math.sin(t * 3.7 + s * 0.5) + 0.16 * hitOuter;
             inner.scale.setScalar(pulseA);
             outer.scale.setScalar(pulseB);
 
@@ -596,6 +931,7 @@
         requestAnimationFrame(frame);
       }
 
+      bindMenu();
       window.addEventListener("resize", resize);
       resize();
       requestAnimationFrame(frame);

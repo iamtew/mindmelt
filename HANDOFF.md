@@ -8,7 +8,7 @@ Mind Melt is a catalog of looping animations in the browser. The docs landing pa
 
 ## Current state
 
-Docs site, manual, spec, and Justfile are in place. Catalog melts on the landing page: `docs/between-veils/` (WebGL1 shader, no library) and `docs/folded-rush/` (Three.js corridor, PixiJS fold). `docs/vitruvian-man/` (Three.js body, PixiJS sheet) is work-in-progress: the page stays at `vitruvian-man/`, and the landing page leaves it off the Melts list. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
+Docs site, manual, spec, and Justfile are in place. Catalog melts on the landing page: `docs/between-veils/` (WebGL1 shader, no library) and `docs/folded-rush/` (Three.js corridor, PixiJS fold, ink settings menu, loopback beat clock). `docs/vitruvian-man/` (Three.js body, PixiJS sheet) is work-in-progress: the page stays at `vitruvian-man/`, and the landing page leaves it off the Melts list. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. Tabler outline icons used by the folded-rush menu are in `docs/vendor/tabler-icons/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
 
 ## Next
 
@@ -172,7 +172,7 @@ Rejected. Do not bring these back:
 
 ## folded-rush-music
 
-Decided. Not built.
+Built. Live check unconfirmed.
 
 `docs/folded-rush/` is already on the Melts list and live-checked. This item adds a settings menu and a music clock to that melt. It does not change the corridor picture.
 
@@ -212,3 +212,4 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag said objects hit the `folded-rush` camera head-on and flashed. Cores on the view axis are gone. Slices fade near the camera and recycle while still in front of it. File: `docs/folded-rush/index.html`. Trap: wrapping a slice after it has already crossed the camera.
 - 2026-12-31: Meat Bag marked the `folded-rush` live check passed: octahedra rebuild into cubes, one fold burst, and objects do not flash into the camera.
 - 2026-12-31: Meat Bag asked for a `folded-rush` settings menu and music clock. Decided, not built. Files when built: `docs/folded-rush/index.html`, `docs/vendor/tabler-icons/`. Trap: Sesh Helpers glass chrome, OBS mixer capture, or every part hitting the same beat.
+- 2026-12-31: Built `folded-rush-music`. Files: `docs/folded-rush/index.html`, `docs/vendor/tabler-icons/` (`settings.svg`, `volume.svg`, `x.svg`, `LICENSE`). Default URL stays clean. Double-click opens the ink menu. Audio prefers a loopback device after permission. Silence keeps the 120bpm ratios. Trap: resetting the wall clock on every onset, which would make the wall hit with every beat. Live check still open: play music through loopback and watch the speaker plus the offset hits.
