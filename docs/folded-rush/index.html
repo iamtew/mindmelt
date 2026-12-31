@@ -107,7 +107,12 @@
       cursor: pointer;
     }
     .device[aria-pressed="true"] { border-color: #c8c2b4; }
-    #devices { margin-top: 0.55rem; }
+    #devices {
+      margin-top: 0.55rem;
+      max-height: 14rem;
+      overflow: auto;
+    }
+    #devices[hidden] { display: none; }
   </style>
   <script type="importmap">
     { "imports": { "three": "../vendor/three/three.module.js" } }
@@ -629,7 +634,7 @@
 
     function outputDevices(devices) {
       return devices.filter(function (d) {
-        return d.kind === "audiooutput" && d.deviceId && d.deviceId !== "communications";
+        return d.kind === "audiooutput" && d.deviceId !== "communications";
       });
     }
 
@@ -657,23 +662,37 @@
 
     function fillDevices(devices) {
       var box = document.getElementById("devices");
-      var list = outputDevices(devices).concat(loopbackDevices(devices));
+      var list = outputDevices(devices);
       box.innerHTML = "";
+      box.hidden = false;
       if (!list.length) {
-        box.hidden = true;
+        var empty = document.createElement("p");
+        empty.textContent = "No audio devices";
+        box.appendChild(empty);
         return;
       }
-      box.hidden = false;
-      list.forEach(function (d) {
+      list.forEach(function (d, index) {
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "device";
-        btn.textContent = d.label || "output";
-        btn.setAttribute("aria-pressed", d.deviceId === chosenDevice ? "true" : "false");
+        btn.textContent = d.label || ("output " + (index + 1));
+        btn.setAttribute("aria-pressed", d.deviceId && d.deviceId === chosenDevice ? "true" : "false");
         btn.addEventListener("click", function () {
+          chosenDevice = d.deviceId || "";
+          fillDevices(devices);
           startAudio(d.deviceId, d.kind);
         });
         box.appendChild(btn);
+      });
+    }
+
+    function refreshDevices() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+        fillDevices([]);
+        return;
+      }
+      navigator.mediaDevices.enumerateDevices().then(fillDevices).catch(function () {
+        fillDevices([]);
       });
     }
 
@@ -699,9 +718,10 @@
 
     async function startAudio(deviceId, kind) {
       var note = document.getElementById("audio-note");
+      var devices = [];
       try {
         stopAudio();
-        var devices = await navigator.mediaDevices.enumerateDevices();
+        devices = await navigator.mediaDevices.enumerateDevices();
         var outputs = outputDevices(devices);
         var chosen = null;
         var captureId = "";
@@ -726,6 +746,7 @@
       } catch (err) {
         audioOn = false;
         stopAudio();
+        fillDevices(devices);
         document.getElementById("audio-toggle").textContent = "audio off";
         note.textContent = "No capture device for that output. Enable Stereo Mix or a loopback input. The melt keeps the 120bpm clock.";
       }
@@ -738,9 +759,7 @@
       function openMenu() {
         document.body.classList.add("menu-on");
         document.documentElement.classList.add("menu-on");
-        if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
-          navigator.mediaDevices.enumerateDevices().then(fillDevices);
-        }
+        refreshDevices();
       }
       function closeMenu() {
         document.body.classList.remove("menu-on");
@@ -764,11 +783,12 @@
           beatInterval = 60 / BPM;
           return;
         }
-        if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
-          navigator.mediaDevices.enumerateDevices().then(fillDevices);
-        }
+        refreshDevices();
         document.getElementById("audio-note").textContent = "Pick the output you listen on.";
       });
+      if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+        navigator.mediaDevices.addEventListener("devicechange", refreshDevices);
+      }
     }
 
     async function start() {
