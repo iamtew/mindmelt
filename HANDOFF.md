@@ -111,7 +111,7 @@ Rejected. Do not bring these back:
 
 ## vitruvian-man
 
-Built.
+Built. Live-checked.
 
 `docs/vitruvian-man/index.html` is the loop. The landing page links to `vitruvian-man/`. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`.
 
