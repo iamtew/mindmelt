@@ -170,6 +170,39 @@ Rejected. Do not bring these back:
 - Controls, a manual page, a package manifest, or a CDN.
 - Building `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold` as part of this item.
 
+## folded-rush-music
+
+Decided. Not built.
+
+`docs/folded-rush/` is already on the Melts list and live-checked. This item adds a settings menu and a music clock to that melt. It does not change the corridor picture.
+
+**A small ink menu, a loopback beat clock, and polyrhythmic hits on the rush.**
+
+- Meat Bag opens `http://localhost:8000/folded-rush/`. The melt still loops by itself. Clean output is the default: cog, speaker, and menu stay hidden. Double-click the background opens the menu. Clicking a visible cog also opens it. Close with the menu close icon.
+- The cog sits in the bottom right, about `1.5rem`, blended into the melt. When beats are heard, a speaker icon sits next to the cog. When nothing is heard, the speaker stays off.
+- The menu is a thin ink panel: near-black, hairline border, no blur, Tabler icons, quiet type. It does not copy the Sesh Helpers glass look.
+- First controls are audio only: on/off, and a device picker when more than one input exists. No BPM slider, no copy-URL buttons, and no extra look controls in this pass.
+- The page listens to a system loopback device such as Stereo Mix. It does not read the OBS mixer. The browser asks for permission on a click. Stereo Mix is often disabled in Windows sound settings.
+- When beats are heard, travel and the inner ring hit every beat, the outer ring hits every other beat, hoops turn every third beat, and the wall pattern steps on a 3-against-2 count so it lands with the beat every six beats. Camera sway stays slow and off the beat. Phase morph and the fold burst stay on the 12-second clock.
+- When nothing is heard, the same ratios follow an internal 120bpm clock.
+- Vendor Tabler icons under `docs/vendor/tabler-icons/` with the license beside the copy. Load them from that path. The trap is a CDN script, the Sesh Helpers glass menu, chrome left visible on the default OBS URL, a core of extra settings, every part hitting the same beat, a microphone-only default, or a second server.
+
+**Files:** `docs/folded-rush/index.html` (menu, audio clock, beat ratios). `docs/vendor/tabler-icons/` plus that library's license. Not `docs/index.html`. Not `spec/spec.md`. Not `docs/md/`. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vitruvian-man/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
+
+**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and confirm the frame is clean. Double-click to open the ink menu. Confirm the cog is bottom right when chrome is shown. Turn audio on, allow a loopback device, and play music: the speaker appears, and travel, rings, hoops, and wall hit on the locked ratios. Stop the music: the speaker goes off and the 120bpm clock keeps those ratios. Confirm Tabler loads from `docs/vendor/`, not a CDN. Do not start a second server.
+
+Live check: open `http://localhost:8000/folded-rush/`, confirm clean default output, open the menu, then play music through loopback and watch the speaker plus the offset beat hits.
+
+Rejected. Do not bring these back:
+
+- The Sesh Helpers glass menu, Better VCR title type, or cyan accent chrome.
+- A microphone-only default, or reading the OBS mixer.
+- Chrome visible on the default OBS URL.
+- A first-pass BPM slider, copy-URL buttons, or a pile of look controls.
+- Every moving part hitting the same beat.
+- Driving phase morph or the fold burst from the beat in this pass.
+- A CDN script, a manual page, a package manifest, or a second server.
+
 ## Session notes
 
 - 2026-12-31: Meat Bag marked `vitruvian-man` live check passed. Built `folded-rush` after the picture interview. Files: `docs/folded-rush/index.html`, `docs/index.html`. Trap: negative loop time on the first rAF frame.
@@ -178,3 +211,4 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag marked the first `folded-rush` live check passed, then asked to push it further because it still looked like between veils. The copied fog, veil, and hex are gone. Solids rebuild on one mesh. Rings and wall run on different clocks. Phase 1 is cubes, not tori. File: `docs/folded-rush/index.html`. Trap: morphing that mesh into a torus.
 - 2026-12-31: Meat Bag said objects hit the `folded-rush` camera head-on and flashed. Cores on the view axis are gone. Slices fade near the camera and recycle while still in front of it. File: `docs/folded-rush/index.html`. Trap: wrapping a slice after it has already crossed the camera.
 - 2026-12-31: Meat Bag marked the `folded-rush` live check passed: octahedra rebuild into cubes, one fold burst, and objects do not flash into the camera.
+- 2026-12-31: Meat Bag asked for a `folded-rush` settings menu and music clock. Decided, not built. Files when built: `docs/folded-rush/index.html`, `docs/vendor/tabler-icons/`. Trap: Sesh Helpers glass chrome, OBS mixer capture, or every part hitting the same beat.
