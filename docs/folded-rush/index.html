@@ -29,19 +29,19 @@
   <canvas id="scene"></canvas>
   <canvas id="melt"></canvas>
   <script type="module">
-    // Groovy corridor rush. Five phases, 12s each, then the first look again.
-    // Fold bursts stay locked to the center of the rush.
-    // Three.js draws the 3D corridor. PixiJS folds it in centered bursts
-    // and lays two fog sheets, a veil, and a vignette on top.
+    // Corridor rush with mechanical morphs. Five phases, 12s each.
+    // Solids share one mesh and rebuild into the next solid.
+    // Rings, wall, hoops, and camera run on different clocks.
+    // Three.js draws the corridor. PixiJS folds in centered bursts.
     // Time wraps so a long OBS session keeps its precision.
     import * as THREE from "three";
 
     var PHASE = 12;
     var PHASES = 5;
     var LOOP = PHASE * PHASES;
-    var SLICES = 14;
-    var GAP = 5.4;
-    var SPEED = 6.2;
+    var SLICES = 12;
+    var GAP = 5.6;
+    var SPEED = 6.0;
     var sceneCanvas = document.getElementById("scene");
     var meltCanvas = document.getElementById("melt");
 
@@ -67,58 +67,111 @@
       return 1 - smooth((age - 0.86) / 0.14);
     }
 
-    var PHASE_LOOK = [
-      { fog: [0.08, 0.28, 0.55], tint: [0.45, 0.86, 1.0], wall: [0.12, 0.42, 0.7] },
-      { fog: [0.5, 0.18, 0.04], tint: [1.0, 0.7, 0.28], wall: [0.7, 0.32, 0.08] },
-      { fog: [0.04, 0.38, 0.2], tint: [0.4, 1.0, 0.68], wall: [0.1, 0.55, 0.32] },
-      { fog: [0.28, 0.08, 0.5], tint: [0.72, 0.42, 1.0], wall: [0.4, 0.16, 0.7] },
-      { fog: [0.48, 0.08, 0.28], tint: [1.0, 0.34, 0.62], wall: [0.7, 0.14, 0.4] }
-    ];
-
-    function solidGeometry(id) {
-      if (id === 0) return new THREE.OctahedronGeometry(0.72, 0);
-      if (id === 1) return new THREE.TorusGeometry(0.48, 0.16, 8, 18);
-      if (id === 2) return new THREE.IcosahedronGeometry(0.7, 0);
-      if (id === 3) return new THREE.TetrahedronGeometry(0.82, 0);
-      return new THREE.DodecahedronGeometry(0.66, 0);
+    // Hold the current solid, then rebuild into the next one.
+    function morphAmount(age) {
+      if (age < 0.42) return 0;
+      if (age > 0.92) return 1;
+      return smooth((age - 0.42) / 0.5);
     }
 
-    var meltVert = [
-      "uniform float uTime;",
-      "uniform float uMelt;",
+    var PHASE_LOOK = [
+      { fog: [0.05, 0.12, 0.22], tint: [0.45, 0.86, 1.0], wall: [0.18, 0.55, 0.82] },
+      { fog: [0.16, 0.06, 0.02], tint: [1.0, 0.7, 0.28], wall: [0.85, 0.42, 0.1] },
+      { fog: [0.03, 0.12, 0.08], tint: [0.4, 1.0, 0.68], wall: [0.16, 0.7, 0.4] },
+      { fog: [0.1, 0.04, 0.16], tint: [0.72, 0.42, 1.0], wall: [0.5, 0.22, 0.85] },
+      { fog: [0.14, 0.03, 0.08], tint: [1.0, 0.34, 0.62], wall: [0.82, 0.18, 0.42] }
+    ];
+
+    function sourceSolid(id) {
+      if (id === 0) return new THREE.OctahedronGeometry(0.78, 0);
+      if (id === 1) return new THREE.BoxGeometry(1.05, 1.05, 1.05);
+      if (id === 2) return new THREE.IcosahedronGeometry(0.74, 0);
+      if (id === 3) return new THREE.TetrahedronGeometry(0.88, 0);
+      return new THREE.DodecahedronGeometry(0.7, 0);
+    }
+
+    function facePlanes(geo) {
+      var pos = geo.attributes.position;
+      var idx = geo.index;
+      var planes = [];
+      var a = new THREE.Vector3();
+      var b = new THREE.Vector3();
+      var c = new THREE.Vector3();
+      var n = new THREE.Vector3();
+      var e1 = new THREE.Vector3();
+      var e2 = new THREE.Vector3();
+      var mid = new THREE.Vector3();
+      function addTri(ia, ib, ic) {
+        a.fromBufferAttribute(pos, ia);
+        b.fromBufferAttribute(pos, ib);
+        c.fromBufferAttribute(pos, ic);
+        n.copy(e1.subVectors(b, a).cross(e2.subVectors(c, a))).normalize();
+        mid.copy(a).add(b).add(c).multiplyScalar(1 / 3);
+        if (n.dot(mid) < 0) n.negate();
+        planes.push({ n: n.clone(), d: n.dot(a) });
+      }
+      if (idx) {
+        for (var i = 0; i < idx.count; i += 3) {
+          addTri(idx.getX(i), idx.getX(i + 1), idx.getX(i + 2));
+        }
+      } else {
+        for (var j = 0; j < pos.count; j += 3) addTri(j, j + 1, j + 2);
+      }
+      return planes;
+    }
+
+    function projectDir(dir, planes) {
+      var best = Infinity;
+      for (var i = 0; i < planes.length; i++) {
+        var denom = planes[i].n.dot(dir);
+        if (denom > 1e-5) {
+          var hit = planes[i].d / denom;
+          if (hit > 0 && hit < best) best = hit;
+        }
+      }
+      if (!isFinite(best)) best = 1;
+      return dir.clone().multiplyScalar(best);
+    }
+
+    function buildTargets(dirs) {
+      var targets = [];
+      for (var id = 0; id < PHASES; id++) {
+        var pts = [];
+        var planes = facePlanes(sourceSolid(id));
+        for (var p = 0; p < dirs.length; p++) pts.push(projectDir(dirs[p], planes));
+        targets.push(pts);
+      }
+      return targets;
+    }
+
+    var solidVert = [
       "varying vec3 vN;",
       "varying vec3 vV;",
       "void main() {",
-      "  vec3 p = position;",
-      "  float n = sin(p.x * 3.1 + uTime) * cos(p.y * 2.6 - uTime * 0.8);",
-      "  n += 0.55 * sin(p.z * 4.0 + uTime * 1.25);",
-      "  p += normal * n * uMelt;",
-      "  vec4 mv = modelViewMatrix * vec4(p, 1.0);",
+      "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
       "  vN = normalize(normalMatrix * normal);",
       "  vV = normalize(-mv.xyz);",
       "  gl_Position = projectionMatrix * mv;",
       "}"
     ].join("\n");
 
-    var meltFrag = [
+    var solidFrag = [
       "precision mediump float;",
       "uniform vec3 uColor;",
       "uniform vec3 uFog;",
-      "uniform float uFade;",
       "varying vec3 vN;",
       "varying vec3 vV;",
       "void main() {",
       "  float ndv = max(dot(normalize(vN), normalize(vV)), 0.0);",
-      "  float rim = pow(1.0 - ndv, 2.2);",
-      "  vec3 col = uColor * (0.18 + 0.42 * ndv) + uColor * rim * 0.95;",
-      "  float depth = smoothstep(8.0, 52.0, gl_FragCoord.z / gl_FragCoord.w);",
-      "  col = mix(col, uFog * 0.35, depth * 0.72);",
-      "  gl_FragColor = vec4(col, uFade);",
+      "  float rim = pow(1.0 - ndv, 2.0);",
+      "  vec3 col = uColor * (0.16 + 0.5 * ndv) + uColor * rim * 0.9;",
+      "  float depth = smoothstep(10.0, 54.0, gl_FragCoord.z / gl_FragCoord.w);",
+      "  col = mix(col, uFog, depth * 0.55);",
+      "  gl_FragColor = vec4(col, 1.0);",
       "}"
     ].join("\n");
 
     var wallVert = [
-      "uniform float uTime;",
       "varying vec2 vUv;",
       "varying float vZ;",
       "void main() {",
@@ -134,101 +187,53 @@
       "uniform vec3 uWall;",
       "uniform vec3 uFog;",
       "uniform float uTime;",
-      "uniform float uFade;",
+      "uniform float uPattern;",
+      "uniform float uPatternNext;",
+      "uniform float uMix;",
       "varying vec2 vUv;",
       "varying float vZ;",
-      "float hexLine(vec2 p) {",
-      "  p.x *= 1.1547005;",
-      "  p.y += mod(floor(p.x), 2.0) * 0.5;",
-      "  p = abs(fract(p) - 0.5);",
-      "  return abs(max(p.x * 1.5 + p.y, p.y * 2.0) - 1.0);",
+      "float lineGrid(vec2 p) {",
+      "  vec2 g = abs(fract(p) - 0.5);",
+      "  return min(g.x, g.y);",
+      "}",
+      "float triGrid(vec2 p) {",
+      "  float d1 = abs(fract(p.y) - 0.5);",
+      "  float d2 = abs(fract(p.x * 0.866 + p.y * 0.5) - 0.5);",
+      "  float d3 = abs(fract(p.x * 0.866 - p.y * 0.5) - 0.5);",
+      "  return min(d1, min(d2, d3));",
+      "}",
+      "float ringGrid(vec2 p) {",
+      "  float rings = abs(fract(length(p) * 1.6) - 0.5);",
+      "  float spokes = abs(fract(atan(p.y, p.x) * 1.909859) - 0.5);",
+      "  return min(rings, spokes * 0.35);",
+      "}",
+      "float diamondGrid(vec2 p) {",
+      "  vec2 q = vec2(p.x + p.y, p.x - p.y);",
+      "  return lineGrid(q);",
+      "}",
+      "float gearGrid(vec2 p) {",
+      "  float a = atan(p.y, p.x);",
+      "  float teeth = abs(fract(a * 2.546479) - 0.5);",
+      "  float band = abs(fract(length(p) * 2.2 + teeth * 0.35) - 0.5);",
+      "  return min(teeth * 0.4, band);",
+      "}",
+      "float patternAt(float id, vec2 p) {",
+      "  if (id < 0.5) return triGrid(p);",
+      "  if (id < 1.5) return ringGrid(p);",
+      "  if (id < 2.5) return lineGrid(p);",
+      "  if (id < 3.5) return diamondGrid(p);",
+      "  return gearGrid(p);",
       "}",
       "void main() {",
-      "  vec2 g = vec2(vUv.x * 18.0, vUv.y * 10.0 + uTime * 0.55);",
-      "  float line = hexLine(g);",
-      "  float grid = 1.0 - smoothstep(0.0, 0.06, line);",
-      "  float glow = 1.0 - smoothstep(0.0, 0.2, line);",
-      "  vec3 col = uFog * 0.12 + uWall * (grid * 0.85 + glow * 0.22);",
-      "  float fade = smoothstep(2.0, 10.0, vZ) * (1.0 - smoothstep(38.0, 62.0, vZ));",
-      "  gl_FragColor = vec4(col, uFade * fade);",
+      "  vec2 g = vec2(vUv.x * 16.0, vUv.y * 9.0 + uTime);",
+      "  float line = mix(patternAt(uPattern, g), patternAt(uPatternNext, g), uMix);",
+      "  float grid = 1.0 - smoothstep(0.0, 0.045, line);",
+      "  float glow = 1.0 - smoothstep(0.0, 0.16, line);",
+      "  vec3 col = uFog * 0.35 + uWall * (grid * 0.95 + glow * 0.28);",
+      "  float fade = smoothstep(2.0, 9.0, vZ) * (1.0 - smoothstep(36.0, 58.0, vZ));",
+      "  gl_FragColor = vec4(col, fade);",
       "}"
     ].join("\n");
-
-    function makeSolidMaterial(look) {
-      return new THREE.ShaderMaterial({
-        uniforms: {
-          uTime: { value: 0 },
-          uMelt: { value: 0.16 },
-          uColor: { value: new THREE.Color(look.tint[0], look.tint[1], look.tint[2]) },
-          uFog: { value: new THREE.Color(look.fog[0], look.fog[1], look.fog[2]) },
-          uFade: { value: 1 }
-        },
-        vertexShader: meltVert,
-        fragmentShader: meltFrag,
-        transparent: true,
-        depthWrite: true
-      });
-    }
-
-    function makeWallMaterial(look) {
-      return new THREE.ShaderMaterial({
-        uniforms: {
-          uTime: { value: 0 },
-          uWall: { value: new THREE.Color(look.wall[0], look.wall[1], look.wall[2]) },
-          uFog: { value: new THREE.Color(look.fog[0], look.fog[1], look.fog[2]) },
-          uFade: { value: 1 }
-        },
-        vertexShader: wallVert,
-        fragmentShader: wallFrag,
-        transparent: true,
-        side: THREE.BackSide,
-        depthWrite: false
-      });
-    }
-
-    function buildCorridor(id) {
-      var look = PHASE_LOOK[id];
-      var group = new THREE.Group();
-      var solidMat = makeSolidMaterial(look);
-      var hoopMat = makeSolidMaterial(look);
-      hoopMat.uniforms.uMelt.value = 0.08;
-      var wallMat = makeWallMaterial(look);
-      var geo = solidGeometry(id);
-      var hoopGeo = new THREE.TorusGeometry(3.15, 0.045, 6, 28);
-      var slices = [];
-
-      for (var s = 0; s < SLICES; s++) {
-        var slice = new THREE.Group();
-        slice.position.z = -4 - s * GAP;
-        for (var k = 0; k < 6; k++) {
-          var mesh = new THREE.Mesh(geo, solidMat);
-          var ang = (k / 6) * Math.PI * 2 + s * 0.17;
-          mesh.position.set(Math.cos(ang) * 2.45, Math.sin(ang) * 2.45, 0);
-          mesh.rotation.set(s * 0.3, ang, k * 0.4);
-          slice.add(mesh);
-        }
-        var hoop = new THREE.Mesh(hoopGeo, hoopMat);
-        slice.add(hoop);
-        group.add(slice);
-        slices.push(slice);
-      }
-
-      var wall = new THREE.Mesh(
-        new THREE.CylinderGeometry(4.7, 4.7, SLICES * GAP + 16, 28, 1, true),
-        wallMat
-      );
-      wall.rotation.x = Math.PI / 2;
-      wall.position.z = -((SLICES * GAP) / 2);
-      group.add(wall);
-
-      group.userData = {
-        slices: slices,
-        solidMat: solidMat,
-        hoopMat: hoopMat,
-        wallMat: wallMat
-      };
-      return group;
-    }
 
     var pixiVert = [
       "in vec2 aPosition;",
@@ -257,17 +262,7 @@
       "uniform sampler2D uTexture;",
       "uniform float uFold;",
       "uniform float uMode;",
-      "uniform float uTime;",
       "uniform float uAspect;",
-      "uniform float uVeil;",
-      "uniform vec3 uFog;",
-      "uniform vec3 uTint;",
-      "float smoke(vec2 p, float t) {",
-      "  float n = sin(p.x * 2.8 + t) * sin(p.y * 2.1 - t * 0.7);",
-      "  n += 0.65 * sin(p.x * 5.4 - p.y * 3.2 + t * 1.4);",
-      "  n += 0.35 * sin(p.y * 7.5 + p.x * 1.6 - t * 2.0);",
-      "  return clamp(n * 0.5 + 0.5, 0.0, 1.0);",
-      "}",
       "vec2 mirrorUv(vec2 uv) {",
       "  vec2 m = mod(uv, 2.0);",
       "  return mix(m, 2.0 - m, step(vec2(1.0), m));",
@@ -297,18 +292,115 @@
       "  vec3 folded = texture(uTexture, foldCenter(uv)).rgb;",
       "  vec3 col = mix(raw, folded, mask);",
       "  vec2 p = (vTextureCoord - 0.5) * vec2(uAspect, 1.0);",
-      "  float far = smoke(p * 0.7 + vec2(sin(uTime), cos(uTime)) * 0.35, uTime);",
-      "  float near = smoke(p * 1.6 + vec2(cos(uTime * 1.7), sin(uTime * 1.7)) * 0.28, uTime * 1.8);",
-      "  col = mix(col, uFog, far * 0.42);",
-      "  col += uFog * near * 0.55;",
-      "  float cloth = sin(p.x * 8.0 + sin(p.y * 1.6) * 0.8 + uTime);",
-      "  float ribs = 1.0 - smoothstep(0.0, 0.45, abs(cloth));",
-      "  col += uTint * uVeil * (0.1 + ribs * 0.55);",
-      "  float vig = 1.0 - smoothstep(0.35, 1.2, length(p));",
-      "  col *= 0.4 + 0.6 * vig;",
+      "  float vig = 1.0 - smoothstep(0.42, 1.25, length(p));",
+      "  col *= 0.48 + 0.52 * vig;",
       "  finalColor = vec4(col, 1.0);",
       "}"
     ].join("\n");
+
+    function makeSolidMaterial(look) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(look.tint[0], look.tint[1], look.tint[2]) },
+          uFog: { value: new THREE.Color(look.fog[0], look.fog[1], look.fog[2]) }
+        },
+        vertexShader: solidVert,
+        fragmentShader: solidFrag
+      });
+    }
+
+    function makeWallMaterial(look) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uWall: { value: new THREE.Color(look.wall[0], look.wall[1], look.wall[2]) },
+          uFog: { value: new THREE.Color(look.fog[0], look.fog[1], look.fog[2]) },
+          uPattern: { value: 0 },
+          uPatternNext: { value: 1 },
+          uMix: { value: 0 }
+        },
+        vertexShader: wallVert,
+        fragmentShader: wallFrag,
+        transparent: true,
+        side: THREE.BackSide,
+        depthWrite: false
+      });
+    }
+
+    function writeMorph(geo, fromPts, toPts, amount) {
+      var pos = geo.attributes.position;
+      var spread = Math.sin(amount * Math.PI) * 0.16;
+      for (var i = 0; i < pos.count; i++) {
+        var a = fromPts[i];
+        var b = toPts[i];
+        var x = a.x + (b.x - a.x) * amount;
+        var y = a.y + (b.y - a.y) * amount;
+        var z = a.z + (b.z - a.z) * amount;
+        var len = Math.sqrt(x * x + y * y + z * z) || 1;
+        pos.setXYZ(i, x + (x / len) * spread, y + (y / len) * spread, z + (z / len) * spread);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+    }
+
+    function buildCorridor(geo, look) {
+      var group = new THREE.Group();
+      var solidMat = makeSolidMaterial(look);
+      var hoopMat = makeSolidMaterial(look);
+      var wallMat = makeWallMaterial(look);
+      var hoopGeo = new THREE.TorusGeometry(3.2, 0.04, 6, 32);
+      var slices = [];
+
+      for (var s = 0; s < SLICES; s++) {
+        var slice = new THREE.Group();
+        slice.position.z = -4 - s * GAP;
+        var inner = new THREE.Group();
+        var outer = new THREE.Group();
+        inner.name = "inner";
+        outer.name = "outer";
+        for (var i = 0; i < 5; i++) {
+          var innerMesh = new THREE.Mesh(geo, solidMat);
+          var ia = (i / 5) * Math.PI * 2;
+          innerMesh.position.set(Math.cos(ia) * 1.55, Math.sin(ia) * 1.55, 0);
+          innerMesh.scale.setScalar(0.72);
+          inner.add(innerMesh);
+        }
+        for (var o = 0; o < 7; o++) {
+          var outerMesh = new THREE.Mesh(geo, solidMat);
+          var oa = (o / 7) * Math.PI * 2 + 0.2;
+          outerMesh.position.set(Math.cos(oa) * 2.62, Math.sin(oa) * 2.62, 0);
+          outerMesh.scale.setScalar(0.9);
+          outer.add(outerMesh);
+        }
+        var core = new THREE.Mesh(geo, solidMat);
+        core.name = "core";
+        core.scale.setScalar(0.42);
+        var hoop = new THREE.Mesh(hoopGeo, hoopMat);
+        hoop.name = "hoop";
+        slice.add(inner);
+        slice.add(outer);
+        slice.add(core);
+        slice.add(hoop);
+        group.add(slice);
+        slices.push(slice);
+      }
+
+      var wall = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.75, 4.75, SLICES * GAP + 16, 28, 1, true),
+        wallMat
+      );
+      wall.rotation.x = Math.PI / 2;
+      wall.position.z = -((SLICES * GAP) / 2);
+      group.add(wall);
+
+      group.userData = {
+        slices: slices,
+        solidMat: solidMat,
+        hoopMat: hoopMat,
+        wallMat: wallMat
+      };
+      return group;
+    }
 
     async function start() {
       if (!window.PIXI) {
@@ -332,18 +424,22 @@
       renderer.setClearColor("#05040a", 1);
       renderer.setPixelRatio(1);
 
+      var base = new THREE.IcosahedronGeometry(1, 1);
+      var dirs = [];
+      var bp = base.attributes.position;
+      for (var d = 0; d < bp.count; d++) {
+        dirs.push(new THREE.Vector3().fromBufferAttribute(bp, d).normalize());
+      }
+      var targets = buildTargets(dirs);
+      writeMorph(base, targets[0], targets[0], 0);
+
       var scene = new THREE.Scene();
       scene.background = new THREE.Color("#05040a");
       var camera = new THREE.PerspectiveCamera(68, 1, 0.1, 80);
       camera.position.set(0, 0, 0);
 
-      var corridors = [];
-      for (var i = 0; i < PHASES; i++) {
-        var corridor = buildCorridor(i);
-        corridor.visible = i === 0;
-        scene.add(corridor);
-        corridors.push(corridor);
-      }
+      var corridor = buildCorridor(base, PHASE_LOOK[0]);
+      scene.add(corridor);
 
       var pixi = new PIXI.Application();
       await pixi.init({
@@ -368,11 +464,7 @@
           meltUniforms: {
             uFold: { value: 0, type: "f32" },
             uMode: { value: 0, type: "f32" },
-            uTime: { value: 0, type: "f32" },
-            uAspect: { value: 1, type: "f32" },
-            uVeil: { value: 0, type: "f32" },
-            uFog: { value: new Float32Array(PHASE_LOOK[0].fog), type: "vec3<f32>" },
-            uTint: { value: new Float32Array(PHASE_LOOK[0].tint), type: "vec3<f32>" }
+            uAspect: { value: 1, type: "f32" }
           }
         }
       });
@@ -393,19 +485,7 @@
       var startMs = performance.now();
       var lastMs = startMs;
       var travel = 0;
-
-      function setCorridorFade(corridor, fade, time, melt) {
-        corridor.visible = fade > 0.01;
-        var data = corridor.userData;
-        data.solidMat.uniforms.uFade.value = fade;
-        data.hoopMat.uniforms.uFade.value = fade;
-        data.wallMat.uniforms.uFade.value = fade;
-        data.solidMat.uniforms.uTime.value = time;
-        data.hoopMat.uniforms.uTime.value = time;
-        data.wallMat.uniforms.uTime.value = time;
-        data.solidMat.uniforms.uMelt.value = melt;
-        data.hoopMat.uniforms.uMelt.value = melt * 0.45;
-      }
+      var lastMorphKey = "";
 
       function frame(now) {
         try {
@@ -419,41 +499,86 @@
           var id = Math.floor(z) % PHASES;
           var next = (id + 1) % PHASES;
           var age = z - Math.floor(z);
-          var fadeNext = smooth((age - 0.4) / 0.6);
-          var fadeHere = 1 - fadeNext;
+          var morph = morphAmount(age);
           var burst = burstAmount(age);
-          var melt = 0.22 + 0.12 * Math.sin(t * 1.3) + burst * 0.38;
           var look = PHASE_LOOK[id];
           var lookNext = PHASE_LOOK[next];
+          var mixLook = morph;
 
-          travel += dt * SPEED * (1 + 0.08 * Math.sin(t * 0.9));
+          var morphKey = id + ":" + morph.toFixed(3);
+          if (morphKey !== lastMorphKey) {
+            writeMorph(base, targets[id], targets[next], morph);
+            lastMorphKey = morphKey;
+          }
+
+          var tint = [
+            look.tint[0] + (lookNext.tint[0] - look.tint[0]) * mixLook,
+            look.tint[1] + (lookNext.tint[1] - look.tint[1]) * mixLook,
+            look.tint[2] + (lookNext.tint[2] - look.tint[2]) * mixLook
+          ];
+          var fog = [
+            look.fog[0] + (lookNext.fog[0] - look.fog[0]) * mixLook,
+            look.fog[1] + (lookNext.fog[1] - look.fog[1]) * mixLook,
+            look.fog[2] + (lookNext.fog[2] - look.fog[2]) * mixLook
+          ];
+          var wall = [
+            look.wall[0] + (lookNext.wall[0] - look.wall[0]) * mixLook,
+            look.wall[1] + (lookNext.wall[1] - look.wall[1]) * mixLook,
+            look.wall[2] + (lookNext.wall[2] - look.wall[2]) * mixLook
+          ];
+          var data = corridor.userData;
+          data.solidMat.uniforms.uColor.value.setRGB(tint[0], tint[1], tint[2]);
+          data.solidMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
+          data.hoopMat.uniforms.uColor.value.setRGB(tint[0], tint[1], tint[2]);
+          data.hoopMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
+          data.wallMat.uniforms.uWall.value.setRGB(wall[0], wall[1], wall[2]);
+          data.wallMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
+          data.wallMat.uniforms.uTime.value = t * 0.37;
+          data.wallMat.uniforms.uPattern.value = id;
+          data.wallMat.uniforms.uPatternNext.value = next;
+          data.wallMat.uniforms.uMix.value = morph;
+
+          travel += dt * SPEED * (1 + 0.06 * Math.sin(t * 0.7));
           var span = SLICES * GAP;
+          var slices = data.slices;
+          for (var s = 0; s < slices.length; s++) {
+            var slice = slices[s];
+            slice.position.z = -4 - s * GAP + (travel % span);
+            if (slice.position.z > 3) slice.position.z -= span;
+            slice.rotation.z = t * 0.11 + s * 0.09;
 
-          for (var c = 0; c < PHASES; c++) {
-            var fade = c === id ? fadeHere : (c === next ? fadeNext : 0);
-            setCorridorFade(corridors[c], fade, t, melt);
-            if (fade <= 0.01) continue;
-            var slices = corridors[c].userData.slices;
-            for (var s = 0; s < slices.length; s++) {
-              var slice = slices[s];
-              slice.position.z = -4 - s * GAP + (travel % span);
-              if (slice.position.z > 3) slice.position.z -= span;
-              slice.rotation.z = t * 0.18 + s * 0.11;
-              for (var k = 0; k < 6; k++) {
-                var mesh = slice.children[k];
-                mesh.rotation.x = t * 0.7 + k;
-                mesh.rotation.y = t * 0.45 + s;
-                var pulse = 1 + 0.08 * Math.sin(t * 2.1 + k + s);
-                mesh.scale.setScalar(pulse * (1 + burst * 0.12));
-              }
+            var inner = slice.getObjectByName("inner");
+            var outer = slice.getObjectByName("outer");
+            var core = slice.getObjectByName("core");
+            var hoop = slice.getObjectByName("hoop");
+            inner.rotation.z = t * 0.53 + s * 0.2;
+            outer.rotation.z = -t * 0.31 - s * 0.14;
+            core.rotation.x = t * 0.97 + s;
+            core.rotation.y = t * 0.71;
+            hoop.rotation.z = t * 0.23 + s * 0.05;
+            hoop.rotation.x = Math.sin(t * 0.41 + s) * 0.08;
+
+            var pulseA = 1 + 0.07 * Math.sin(t * 2.3 + s);
+            var pulseB = 1 + 0.06 * Math.sin(t * 3.7 + s * 0.5);
+            inner.scale.setScalar(pulseA);
+            outer.scale.setScalar(pulseB);
+            core.scale.setScalar(0.42 * (1 + 0.1 * Math.sin(t * 1.9 + s)));
+
+            for (var k = 0; k < inner.children.length; k++) {
+              inner.children[k].rotation.x = t * 0.89 + k;
+              inner.children[k].rotation.y = t * 0.64 + s;
+            }
+            for (var m = 0; m < outer.children.length; m++) {
+              outer.children[m].rotation.x = -t * 0.58 + m;
+              outer.children[m].rotation.y = t * 0.77 + s;
             }
           }
 
-          camera.position.x = Math.sin(t * 0.37) * 0.22;
-          camera.position.y = Math.cos(t * 0.29) * 0.16;
+          camera.position.x = Math.sin(t * 0.29) * 0.2;
+          camera.position.y = Math.cos(t * 0.43) * 0.15;
           camera.lookAt(
-            Math.sin(t * 0.21) * 0.35,
-            Math.cos(t * 0.18) * 0.22,
+            Math.sin(t * 0.17) * 0.3,
+            Math.cos(t * 0.23) * 0.2,
             -10
           );
 
@@ -461,27 +586,9 @@
           renderer.render(scene, camera);
           if (sceneTex.source && sceneTex.source.update) sceneTex.source.update();
 
-          var fog = [
-            look.fog[0] + (lookNext.fog[0] - look.fog[0]) * fadeNext,
-            look.fog[1] + (lookNext.fog[1] - look.fog[1]) * fadeNext,
-            look.fog[2] + (lookNext.fog[2] - look.fog[2]) * fadeNext
-          ];
-          var tint = [
-            look.tint[0] + (lookNext.tint[0] - look.tint[0]) * fadeNext,
-            look.tint[1] + (lookNext.tint[1] - look.tint[1]) * fadeNext,
-            look.tint[2] + (lookNext.tint[2] - look.tint[2]) * fadeNext
-          ];
           var uniforms = foldFilter.resources.meltUniforms.uniforms;
           uniforms.uFold = burst;
           uniforms.uMode = id % 2;
-          uniforms.uTime = t;
-          uniforms.uVeil = burst * 0.85 + fadeNext * 0.35;
-          uniforms.uFog[0] = fog[0];
-          uniforms.uFog[1] = fog[1];
-          uniforms.uFog[2] = fog[2];
-          uniforms.uTint[0] = tint[0];
-          uniforms.uTint[1] = tint[1];
-          uniforms.uTint[2] = tint[2];
         } catch (err) {
           showError(err && err.message ? err.message : err);
         }
