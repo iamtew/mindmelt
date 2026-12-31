@@ -203,7 +203,7 @@ Rejected. Do not bring these back:
 
 ## folded-rush-groove
 
-Built. Live check unconfirmed.
+Built. Live-checked.
 
 `docs/folded-rush/` already loops. This item adds a 120bpm groove, contrast splashes, haze, and rush streaks. Audio sync stays out.
 
@@ -252,3 +252,4 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag marked the `folded-rush-settings` live check passed: overlay cog, menu, hover labels, sliders, and resets.
 - 2026-12-31: Meat Bag asked `folded-rush` to groove without audio sync. The rush now hits a 120bpm clock: inner on the kick, outer on the offbeat, camera on the two. Contrast splashes sit on some solids, an accent hoop, and wall bands. File: `docs/folded-rush/index.html`. Trap: a discrete beat that snaps scale back, and a decaying hit added onto wall time.
 - 2026-12-31: Meat Bag liked the jiggle, asked for reset all, a stronger rush into the center, haze, and streaks, then asked for a 2.5rem cog. Two haze cylinders sit off the view axis. Pixi adds radial blur and streaks. The menu has reset all. The cog is 2.5rem, and the panel sits higher so it clears the cog. File: `docs/folded-rush/index.html`. Trap: haze on the view axis, a bright full-frame wash, and a menu that covers the larger cog. Live check still open: watch the groove, haze, and streaks, open the menu, reset all, and confirm the 2.5rem cog.
+- 2026-12-31: Meat Bag marked the `folded-rush-groove` live check passed: the groove, haze, streaks, reset all, and 2.5rem cog look right.
