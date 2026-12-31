@@ -257,6 +257,7 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag said `folded-rush` looked weird and off-center on a phone. The Three.js corridor was already centered. Pixi sized the sprite against the default 300x150 canvas texture, then that texture grew to the window while the old scale stayed. Resize now rebuilds the canvas texture after the buffer matches the window, then sizes the sprite. File: `docs/folded-rush/index.html`. Trap: sizing the sprite before the canvas texture has left 300x150, and `Texture.from(canvas)` handing back the stale cached texture after a later resize. Live check still open: open `folded-rush` on a phone and confirm the corridor stays centered and fills the frame.
 - 2026-12-31: Check pass found `folded-rush` resize wrote `lastW`/`lastH` before the texture rebuild finished. A throw after that write made the next frame skip the retry. Those two values now update only after the sprite matches the window. File: `docs/folded-rush/index.html`. Trap: recording the new size before the resize work is done.
 - 2026-12-31: Check pass found `folded-rush` destroyed the old canvas texture before `sceneTex` pointed at the new one. A throw in destroy left the frame loop updating a texture the sprite no longer used. Resize now swaps `sceneTex` first, then destroys the previous texture. File: `docs/folded-rush/index.html`. Trap: destroying the old canvas texture while `sceneTex` still names it.
+- 2026-12-31: Meat Bag marked the `folded-rush-mobile` live check passed: the corridor stays centered and fills the frame on a phone.
 
 ## folded-rush-phrases
 
@@ -288,7 +289,7 @@ Rejected. Do not bring these back:
 
 ## folded-rush-mobile
 
-Built. Live check still open.
+Built. Live-checked.
 
 `docs/folded-rush/` already loops. This item keeps that rush centered and full-frame on a phone.
 
@@ -303,6 +304,8 @@ Built. Live check still open.
 **Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` in a phone-sized portrait window and confirm the corridor is centered and fills the frame. Repeat in landscape. Resize the window and confirm the rush stays centered. Do not start a second server.
 
 Live check: open `http://localhost:8000/folded-rush/` on a phone and confirm the corridor stays centered and fills the frame.
+
+Live-checked: Meat Bag confirmed the corridor stays centered and fills the frame on a phone.
 
 Rejected. Do not bring these back:
 
