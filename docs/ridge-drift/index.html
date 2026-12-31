@@ -328,9 +328,8 @@
     // and a soft glow. High points wear a glint. Five neon looks cycle,
     // 8 bars each. At 120bpm one bar is 2 seconds, so a look lasts 16
     // seconds and the loop is 80 seconds.
-    // The land scrolls toward the camera. Travel wraps on the noise
-    // period so a long OBS session keeps its precision, and the wrap
-    // lands on the same height field.
+    // The land scrolls toward the camera. Travel keeps climbing so the
+    // noise field never jumps. A wrap would cut to a different ridge.
     // Hits stay continuous. Speed scales one clock.
     import * as THREE from "three";
 
@@ -338,7 +337,6 @@
     var PHASES = 5;
     var LOOP = PHASE * PHASES;
     var BAR = 2;
-    var PERIOD = 64;
     var FLIGHT = 3.4;
     var canvas = document.getElementById("melt");
 
@@ -371,10 +369,9 @@
       return 0.5 + 0.5 * Math.cos(phase * Math.PI * 2);
     }
 
-    // Hold the current look, then blend into the next one.
+    // Blend the look across the whole phase so the palette never cuts.
     function lookMix(age) {
-      if (age < 0.72) return 0;
-      return smooth((age - 0.72) / 0.28);
+      return smooth(age);
     }
 
     var noiseGlsl = [
@@ -735,12 +732,12 @@
           var kick = beatKick(beat);
           var bounce = Math.abs(Math.sin(beat * Math.PI));
 
-          // Travel only moves forward. Wrap on the noise period.
+          // Travel only moves forward. Leave it unwrapped so the
+          // procedural ridges stay continuous.
+          // ponytail: float travel. After many hours the shader softens; tile the field if that shows.
           travel += dt * pace * FLIGHT * (1 + 0.08 * kick);
-          var wrapped = travel % PERIOD;
-          if (wrapped < 0) wrapped += PERIOD;
 
-          terrainMat.uniforms.uTravel.value = wrapped;
+          terrainMat.uniforms.uTravel.value = travel;
           terrainMat.uniforms.uRidges.value = settings.ridges;
           terrainMat.uniforms.uGlow.value = settings.glow;
           terrainMat.uniforms.uPeaks.value = settings.peaks;
@@ -755,9 +752,9 @@
           skyMat.uniforms.uKick.value = kick;
 
           camera.position.y = 7.15 + (bounce - 0.5) * 0.18 + kick * 0.07;
-          camera.position.x = Math.sin(t * 0.21) * 0.35;
+          camera.position.x = Math.sin(animTime * 0.21) * 0.35;
           camera.lookAt(
-            Math.sin(t * 0.13) * 0.4,
+            Math.sin(animTime * 0.13) * 0.4,
             1.65 + (bounce - 0.5) * 0.08,
             18
           );
