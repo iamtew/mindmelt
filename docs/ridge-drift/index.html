@@ -333,8 +333,8 @@
     // walls and never meet the view.
     // A narrow river follows the same snake. The banks wander, and the
     // land eases down to the water so the shore has no sharp drop.
-    // The current breaks into short uneven streaks. Neon glints sit on
-    // the wave crests. Contour banks stay on both sides.
+    // Flow lines on the water move like the land contours. The river
+    // uses the splash color so it reads apart from the land.
     // The land scrolls toward the camera. Travel keeps climbing so the
     // noise field never jumps. A wrap would cut to a different ridge.
     // Hits stay continuous. Speed scales one clock.
@@ -542,24 +542,27 @@
       "  col += uTint * glow * (0.18 + 0.22 * uGlow) * (0.82 + 0.18 * uKick);",
       "  col += uTint * core * (0.85 + 0.2 * uKick);",
       "  col += uSplash * glint * 1.15;",
-      "  // Darker water. Short broken streaks follow the current.",
+      "  // Flow lines use the same crisp core and glow as the land contours.",
+      "  // They ride a field that slides with the current, so the water moves.",
       "  float across = vXz.x - valleyCenter(vXz.y);",
-      "  float along = vXz.y - uTime * 2.2;",
-      "  float streakNoise = fbm(vec2(across * 1.8 + 3.1, along * 0.42));",
-      "  float lane = across * 2.2 + (streakNoise - 0.5) * 1.1;",
-      "  float thread = 1.0 - smoothstep(0.035, 0.13, abs(fract(lane) - 0.5));",
-      "  float gap = fbm(vec2(across * 2.6, along * 1.8 + 4.0));",
-      "  float dash = smoothstep(0.46, 0.66, gap);",
-      "  float streak = thread * dash * (0.55 + 0.45 * streakNoise);",
-      "  float crestSpark = pow(max(sin(across * 11.0 + along * 2.6), 0.0), 14.0);",
+      "  float flow = vXz.y * 1.55 - uTime * 2.8;",
+      "  float wobble = fbm(vec2(across * 0.7, vXz.y * 0.28 - uTime * 0.55));",
+      "  float waterScaled = flow + wobble * 3.1 + across * 0.35;",
+      "  float waterF = abs(fract(waterScaled) - 0.5);",
+      "  float waterCore = 1.0 - smoothstep(0.0, 0.04, waterF);",
+      "  float waterGlow = 1.0 - smoothstep(0.0, 0.16, waterF);",
+      "  waterCore *= lineFade;",
+      "  waterGlow *= lineFade;",
+      "  float crestSpark = pow(max(sin(across * 11.0 + flow * 1.4), 0.0), 14.0);",
       "  float crestWave = smoothstep(0.016, 0.036, riverWave(vXz, uTime)) * (0.25 + 0.75 * crestSpark);",
-      "  vec3 water = uFog * 0.34 + uWall * 0.14;",
-      "  water += uTint * streak * 0.82 * (0.8 + 0.2 * uKick);",
-      "  water += uSplash * crestWave * (0.55 + 0.45 * uKick) * 0.95;",
+      "  vec3 water = uSplash * 0.28 + uFog * 0.1;",
+      "  water += uSplash * waterGlow * 0.28 * (0.82 + 0.18 * uKick);",
+      "  water += mix(uSplash, vec3(1.0), 0.35) * waterCore * (0.9 + 0.2 * uKick);",
+      "  water += uTint * crestWave * (0.55 + 0.45 * uKick) * 0.55;",
       "  col = mix(col, water, river);",
-      "  col = mix(col, mix(col, water, 0.35), shore * (1.0 - river));",
+      "  col = mix(col, mix(col, water, 0.4), shore * (1.0 - river));",
       "  float far = smoothstep(12.0, 38.0, vDist);",
-      "  col = mix(col, ground + uTint * 0.06, far * 0.82);",
+      "  col = mix(col, ground + uTint * 0.06, far * 0.82 * (1.0 - river * 0.65));",
       "  float fog = 1.0 - exp(-vDist * 0.052);",
       "  col = mix(col, uFog * 0.85 + vec3(0.02, 0.02, 0.04), fog);",
       "  gl_FragColor = vec4(col, 1.0);",
