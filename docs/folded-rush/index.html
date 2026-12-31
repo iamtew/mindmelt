@@ -533,7 +533,6 @@
     var hitHoop = 0;
     var hitWall = 0;
     var hoopTurn = 0;
-    var wallStep = 0;
     var heardUntil = 0;
     var lastOnsetAt = -10;
     var energyAvg = 0.02;
@@ -554,15 +553,11 @@
       hitTravel = 1;
       hitInner = 1;
       if (beatCount % 2 === 0) hitOuter = 1;
-      if (beatCount % 3 === 0) {
-        hitHoop = 1;
-        hoopTurn += 0.42;
-      }
+      if (beatCount % 3 === 0) hitHoop = 1;
     }
 
     function fireWall() {
       hitWall = 1;
-      wallStep += 1;
     }
 
     function decayHits(dt) {
@@ -800,9 +795,24 @@
       });
       sprite.filters = [foldFilter];
 
+      var lastW = 0;
+      var lastH = 0;
+      function fillCanvas(canvas) {
+        canvas.style.position = "absolute";
+        canvas.style.inset = "0";
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+      }
       function resize() {
-        var w = Math.max(1, meltCanvas.clientWidth);
-        var h = Math.max(1, meltCanvas.clientHeight);
+        // Size from the window. A canvas left at the default 300x150 stays a
+        // small patch if clientWidth is read before the page fills the frame.
+        var w = Math.max(1, window.innerWidth);
+        var h = Math.max(1, window.innerHeight);
+        if (w === lastW && h === lastH && sceneCanvas.width === w && meltCanvas.width === w) return;
+        lastW = w;
+        lastH = h;
+        fillCanvas(sceneCanvas);
+        fillCanvas(meltCanvas);
         renderer.setSize(w, h, false);
         pixi.renderer.resize(w, h);
         camera.aspect = w / h;
@@ -815,6 +825,7 @@
       var startMs = performance.now();
       var lastMs = startMs;
       var travel = 0;
+      var wallScroll = 0;
       var lastMorphKey = "";
 
       function frame(now) {
@@ -883,13 +894,15 @@
           data.hoopMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
           data.wallMat.uniforms.uWall.value.setRGB(wall[0], wall[1], wall[2]);
           data.wallMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
-          // Wall time only moves forward. A decaying hit offset would slide the pattern back.
-          data.wallMat.uniforms.uTime.value = t * 0.37 + wallStep * 0.28;
+          // Wall time only moves forward. Beat steps speed the scroll; they do not snap it.
+          wallScroll += dt * (0.37 + 0.55 * hitWall);
+          data.wallMat.uniforms.uTime.value = wallScroll;
           data.wallMat.uniforms.uPattern.value = id;
           data.wallMat.uniforms.uPatternNext.value = next;
           data.wallMat.uniforms.uMix.value = morph;
 
           travel += dt * SPEED * (1 + 0.06 * Math.sin(t * 0.7) + 0.1 * hitTravel);
+          hoopTurn += dt * 1.4 * hitHoop;
           var span = SLICES * GAP;
           var slices = data.slices;
           for (var s = 0; s < slices.length; s++) {
