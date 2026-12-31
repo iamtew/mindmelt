@@ -138,7 +138,7 @@ Rejected. Do not bring these back:
 
 ## folded-rush
 
-Built.
+Built. Live-checked.
 
 `docs/folded-rush/index.html` is the loop. The landing page links to `folded-rush/`. Three.js r188 and PixiJS 8.24.0 were already in `docs/vendor/`.
 
