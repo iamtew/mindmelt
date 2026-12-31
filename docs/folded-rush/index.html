@@ -31,7 +31,11 @@
       -webkit-mask: var(--icon) center / contain no-repeat;
       mask: var(--icon) center / contain no-repeat;
     }
-    #cog .icon { --icon: url("../vendor/tabler-icons/settings.svg"); }
+    #cog .icon {
+      --icon: url("../vendor/tabler-icons/settings.svg");
+      width: 2.5rem;
+      height: 2.5rem;
+    }
     #close .icon {
       --icon: url("../vendor/tabler-icons/x.svg");
       width: 1.1rem;
@@ -63,7 +67,7 @@
     #menu {
       position: fixed;
       right: 0.9rem;
-      bottom: 3rem;
+      bottom: 4.1rem;
       z-index: 3;
       width: 19.2rem;
       padding: 0.95rem 1rem 1.05rem;
@@ -222,6 +226,33 @@
       border-color: rgba(143, 224, 204, 0.45);
       color: #f4fffb;
     }
+    #reset-all {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      width: 100%;
+      margin-top: 0.95rem;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid rgba(232, 244, 240, 0.12);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      color: #d5e4de;
+      font: inherit;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+    #reset-all .icon {
+      --icon: url("../vendor/tabler-icons/restore.svg");
+      width: 0.95rem;
+      height: 0.95rem;
+    }
+    #reset-all:hover {
+      border-color: rgba(143, 224, 204, 0.45);
+      color: #f4fffb;
+    }
   </style>
   <script type="importmap">
     { "imports": { "three": "../vendor/three/three.module.js" } }
@@ -289,11 +320,21 @@
         <output id="sway-out">1.00</output>
       </div>
     </div>
+    <button id="reset-all" type="button" title="Reset all controls">
+      <span class="icon" aria-hidden="true"></span>
+      reset all
+    </button>
   </div>
   <script type="module">
     // Corridor rush with mechanical morphs. Five phases, 12s each.
     // Solids share one mesh and rebuild into the next solid.
     // Rings, wall, hoops, and camera run on different clocks.
+    // A 120bpm groove rides those clocks: inner on the kick, outer on
+    // the offbeat, camera on the two. Hits are continuous sines, so
+    // nothing snaps back. Contrast splashes sit on some solids, an
+    // accent hoop, and wall bands. The frame stays dark.
+    // Two haze cylinders and radial streaks sell the rush into the
+    // center. Haze stays off the view axis.
     // Slices fade and recycle before they reach the camera, so nothing
     // flies into the view head-on.
     // Three.js draws the corridor. PixiJS folds in centered bursts.
@@ -339,12 +380,21 @@
     }
 
     var PHASE_LOOK = [
-      { fog: [0.05, 0.12, 0.22], tint: [0.45, 0.86, 1.0], wall: [0.18, 0.55, 0.82] },
-      { fog: [0.16, 0.06, 0.02], tint: [1.0, 0.7, 0.28], wall: [0.85, 0.42, 0.1] },
-      { fog: [0.03, 0.12, 0.08], tint: [0.4, 1.0, 0.68], wall: [0.16, 0.7, 0.4] },
-      { fog: [0.1, 0.04, 0.16], tint: [0.72, 0.42, 1.0], wall: [0.5, 0.22, 0.85] },
-      { fog: [0.14, 0.03, 0.08], tint: [1.0, 0.34, 0.62], wall: [0.82, 0.18, 0.42] }
+      { fog: [0.05, 0.12, 0.22], tint: [0.45, 0.86, 1.0], wall: [0.18, 0.55, 0.82], splash: [1.0, 0.22, 0.58] },
+      { fog: [0.16, 0.06, 0.02], tint: [1.0, 0.7, 0.28], wall: [0.85, 0.42, 0.1], splash: [0.18, 0.92, 1.0] },
+      { fog: [0.03, 0.12, 0.08], tint: [0.4, 1.0, 0.68], wall: [0.16, 0.7, 0.4], splash: [1.0, 0.36, 0.12] },
+      { fog: [0.1, 0.04, 0.16], tint: [0.72, 0.42, 1.0], wall: [0.5, 0.22, 0.85], splash: [0.78, 1.0, 0.2] },
+      { fog: [0.14, 0.03, 0.08], tint: [1.0, 0.34, 0.62], wall: [0.82, 0.18, 0.42], splash: [0.22, 0.96, 0.86] }
     ];
+
+    // Continuous kick from the internal beat. 1 on the beat, 0 on the
+    // offbeat. Cosine stays smooth when the beat wraps, so scale and
+    // color do not snap.
+    function beatKick(beat) {
+      var phase = beat - Math.floor(beat);
+      if (phase < 0) phase += 1;
+      return 0.5 + 0.5 * Math.cos(phase * Math.PI * 2);
+    }
 
     function sourceSolid(id) {
       if (id === 0) return new THREE.OctahedronGeometry(0.78, 0);
@@ -425,6 +475,7 @@
       "precision mediump float;",
       "uniform vec3 uColor;",
       "uniform vec3 uFog;",
+      "uniform float uPulse;",
       "varying vec3 vN;",
       "varying vec3 vV;",
       "varying float vDepth;",
@@ -432,6 +483,7 @@
       "  float ndv = max(dot(normalize(vN), normalize(vV)), 0.0);",
       "  float rim = pow(1.0 - ndv, 2.0);",
       "  vec3 col = uColor * (0.16 + 0.5 * ndv) + uColor * rim * 0.9;",
+      "  col *= 1.0 + uPulse * 0.42;",
       "  float depth = smoothstep(10.0, 54.0, gl_FragCoord.z / gl_FragCoord.w);",
       "  col = mix(col, uFog, depth * 0.55);",
       "  float nearFade = smoothstep(2.1, 4.4, vDepth);",
@@ -454,7 +506,9 @@
       "precision mediump float;",
       "uniform vec3 uWall;",
       "uniform vec3 uFog;",
+      "uniform vec3 uSplash;",
       "uniform float uTime;",
+      "uniform float uKick;",
       "uniform float uPattern;",
       "uniform float uPatternNext;",
       "uniform float uMix;",
@@ -498,8 +552,43 @@
       "  float grid = 1.0 - smoothstep(0.0, 0.045, line);",
       "  float glow = 1.0 - smoothstep(0.0, 0.16, line);",
       "  vec3 col = uFog * 0.35 + uWall * (grid * 0.95 + glow * 0.28);",
+      "  float band = abs(fract(vUv.x * 7.0 + uTime * 0.11) - 0.5);",
+      "  float splash = (1.0 - smoothstep(0.0, 0.07, band)) * (0.18 + 0.55 * uKick);",
+      "  col += uSplash * splash * (grid * 0.85 + glow * 0.4);",
       "  float fade = smoothstep(2.0, 9.0, vZ) * (1.0 - smoothstep(36.0, 58.0, vZ));",
       "  gl_FragColor = vec4(col, fade);",
+      "}"
+    ].join("\n");
+
+    var hazeFrag = [
+      "precision mediump float;",
+      "uniform vec3 uColor;",
+      "uniform vec3 uFog;",
+      "uniform float uTime;",
+      "uniform float uKick;",
+      "varying vec2 vUv;",
+      "varying float vZ;",
+      "float hash(vec2 p) {",
+      "  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);",
+      "}",
+      "float noise(vec2 p) {",
+      "  vec2 i = floor(p);",
+      "  vec2 f = fract(p);",
+      "  f = f * f * (3.0 - 2.0 * f);",
+      "  float a = hash(i);",
+      "  float b = hash(i + vec2(1.0, 0.0));",
+      "  float c = hash(i + vec2(0.0, 1.0));",
+      "  float d = hash(i + vec2(1.0, 1.0));",
+      "  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);",
+      "}",
+      "void main() {",
+      "  vec2 p = vec2(vUv.x * 5.0, vUv.y * 3.4 + uTime);",
+      "  float n = noise(p) * 0.55 + noise(p * 2.2 + 7.0) * 0.3 + noise(p * 4.6) * 0.15;",
+      "  float smoke = smoothstep(0.32, 0.82, n);",
+      "  float fade = smoothstep(2.4, 8.0, vZ) * (1.0 - smoothstep(32.0, 54.0, vZ));",
+      "  float alpha = smoke * fade * (0.2 + 0.1 * uKick);",
+      "  vec3 col = mix(uFog * 1.4, uColor, 0.7);",
+      "  gl_FragColor = vec4(col, alpha);",
       "}"
     ].join("\n");
 
@@ -531,6 +620,8 @@
       "uniform float uFold;",
       "uniform float uMode;",
       "uniform float uAspect;",
+      "uniform float uTime;",
+      "uniform float uKick;",
       "vec2 mirrorUv(vec2 uv) {",
       "  vec2 m = mod(uv, 2.0);",
       "  return mix(m, 2.0 - m, step(vec2(1.0), m));",
@@ -556,9 +647,25 @@
       "  vec2 pFold = (uv - 0.5) * vec2(uAspect, 1.0);",
       "  float maxR = length(vec2(0.5 * uAspect, 0.5));",
       "  float mask = foldMask(length(pFold), maxR);",
-      "  vec3 raw = texture(uTexture, uv).rgb;",
+      "  vec2 outward = uv - 0.5;",
+      "  vec2 pRush = outward * vec2(uAspect, 1.0);",
+      "  float rushR = length(pRush);",
+      "  float rush = smoothstep(0.06, 0.7, rushR);",
+      "  vec2 uv1 = clamp(uv + outward * 0.028 * rush, 0.0, 1.0);",
+      "  vec2 uv2 = clamp(uv + outward * 0.056 * rush, 0.0, 1.0);",
+      "  vec3 sharp = texture(uTexture, uv).rgb;",
+      "  vec3 blur = (sharp + texture(uTexture, uv1).rgb + texture(uTexture, uv2).rgb) / 3.0;",
+      "  vec3 raw = mix(sharp, blur, 0.42 * rush);",
       "  vec3 folded = texture(uTexture, foldCenter(uv)).rgb;",
       "  vec3 col = mix(raw, folded, mask);",
+      "  float ang = atan(pRush.y, pRush.x);",
+      "  float lines = pow(abs(sin(ang * 18.0)), 14.0);",
+      "  float run = fract(rushR * 3.4 - uTime * 1.45);",
+      "  float streak = lines * smoothstep(0.0, 0.14, run) * smoothstep(1.0, 0.52, run);",
+      "  col += col * streak * rush * (0.28 + 0.16 * uKick);",
+      "  float smoke = 0.5 + 0.5 * sin(pRush.x * 3.6 + uTime * 0.65) * sin(pRush.y * 2.8 - uTime * 0.48);",
+      "  smoke *= 0.55 + 0.45 * sin((pRush.x - pRush.y) * 5.2 + uTime * 0.33);",
+      "  col += vec3(0.42, 0.5, 0.58) * smoke * rush * 0.06;",
       "  vec2 p = (vTextureCoord - 0.5) * vec2(uAspect, 1.0);",
       "  float vig = 1.0 - smoothstep(0.42, 1.25, length(p));",
       "  col *= 0.48 + 0.52 * vig;",
@@ -570,7 +677,8 @@
       return new THREE.ShaderMaterial({
         uniforms: {
           uColor: { value: new THREE.Color(look.tint[0], look.tint[1], look.tint[2]) },
-          uFog: { value: new THREE.Color(look.fog[0], look.fog[1], look.fog[2]) }
+          uFog: { value: new THREE.Color(look.fog[0], look.fog[1], look.fog[2]) },
+          uPulse: { value: 0 }
         },
         vertexShader: solidVert,
         fragmentShader: solidFrag,
@@ -583,8 +691,10 @@
       return new THREE.ShaderMaterial({
         uniforms: {
           uTime: { value: 0 },
+          uKick: { value: 0 },
           uWall: { value: new THREE.Color(look.wall[0], look.wall[1], look.wall[2]) },
           uFog: { value: new THREE.Color(look.fog[0], look.fog[1], look.fog[2]) },
+          uSplash: { value: new THREE.Color(look.splash[0], look.splash[1], look.splash[2]) },
           uPattern: { value: 0 },
           uPatternNext: { value: 1 },
           uMix: { value: 0 }
@@ -595,6 +705,34 @@
         side: THREE.BackSide,
         depthWrite: false
       });
+    }
+
+    function makeHazeMaterial(look) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uKick: { value: 0 },
+          uColor: { value: new THREE.Color(look.wall[0], look.wall[1], look.wall[2]) },
+          uFog: { value: new THREE.Color(look.fog[0], look.fog[1], look.fog[2]) }
+        },
+        vertexShader: wallVert,
+        fragmentShader: hazeFrag,
+        transparent: true,
+        side: THREE.BackSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+    }
+
+    function makeHazeCylinder(radius, material, spin) {
+      var haze = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, SLICES * GAP + 16, 24, 1, true),
+        material
+      );
+      haze.rotation.x = Math.PI / 2;
+      haze.position.z = -((SLICES * GAP) / 2);
+      haze.userData.spin = spin;
+      return haze;
     }
 
     function writeMorph(geo, fromPts, toPts, amount) {
@@ -617,8 +755,15 @@
       var group = new THREE.Group();
       var solidMat = makeSolidMaterial(look);
       var hoopMat = makeSolidMaterial(look);
+      var accentMat = makeSolidMaterial({
+        tint: look.splash,
+        fog: look.fog
+      });
       var wallMat = makeWallMaterial(look);
+      var hazeMatA = makeHazeMaterial(look);
+      var hazeMatB = makeHazeMaterial(look);
       var hoopGeo = new THREE.TorusGeometry(3.2, 0.04, 6, 32);
+      var accentGeo = new THREE.TorusGeometry(2.38, 0.028, 6, 28);
       var slices = [];
 
       for (var s = 0; s < SLICES; s++) {
@@ -629,14 +774,15 @@
         inner.name = "inner";
         outer.name = "outer";
         for (var i = 0; i < 5; i++) {
-          var innerMesh = new THREE.Mesh(geo, solidMat);
+          // Every other inner solid wears the contrast splash.
+          var innerMesh = new THREE.Mesh(geo, i % 2 ? accentMat : solidMat);
           var ia = (i / 5) * Math.PI * 2;
           innerMesh.position.set(Math.cos(ia) * 1.95, Math.sin(ia) * 1.95, 0);
           innerMesh.scale.setScalar(0.72);
           inner.add(innerMesh);
         }
         for (var o = 0; o < 7; o++) {
-          var outerMesh = new THREE.Mesh(geo, solidMat);
+          var outerMesh = new THREE.Mesh(geo, o % 3 === 0 ? accentMat : solidMat);
           var oa = (o / 7) * Math.PI * 2 + 0.2;
           outerMesh.position.set(Math.cos(oa) * 2.85, Math.sin(oa) * 2.85, 0);
           outerMesh.scale.setScalar(0.9);
@@ -644,9 +790,12 @@
         }
         var hoop = new THREE.Mesh(hoopGeo, hoopMat);
         hoop.name = "hoop";
+        var accent = new THREE.Mesh(accentGeo, accentMat);
+        accent.name = "accent";
         slice.add(inner);
         slice.add(outer);
         slice.add(hoop);
+        slice.add(accent);
         group.add(slice);
         slices.push(slice);
       }
@@ -659,11 +808,23 @@
       wall.position.z = -((SLICES * GAP) / 2);
       group.add(wall);
 
+      var hazeA = makeHazeCylinder(4.28, hazeMatA, 0.07);
+      var hazeB = makeHazeCylinder(3.52, hazeMatB, -0.11);
+      hazeA.name = "hazeA";
+      hazeB.name = "hazeB";
+      group.add(hazeA);
+      group.add(hazeB);
+
       group.userData = {
         slices: slices,
         solidMat: solidMat,
         hoopMat: hoopMat,
-        wallMat: wallMat
+        accentMat: accentMat,
+        wallMat: wallMat,
+        hazeMatA: hazeMatA,
+        hazeMatB: hazeMatB,
+        hazeA: hazeA,
+        hazeB: hazeB
       };
       return group;
     }
@@ -731,6 +892,12 @@
           readSettings();
         });
       });
+      document.getElementById("reset-all").addEventListener("click", function () {
+        Object.keys(defaults).forEach(function (id) {
+          document.getElementById(id).value = String(defaults[id]);
+        });
+        readSettings();
+      });
       readSettings();
     }
 
@@ -796,7 +963,9 @@
           meltUniforms: {
             uFold: { value: 0, type: "f32" },
             uMode: { value: 0, type: "f32" },
-            uAspect: { value: 1, type: "f32" }
+            uAspect: { value: 1, type: "f32" },
+            uTime: { value: 0, type: "f32" },
+            uKick: { value: 0, type: "f32" }
           }
         }
       });
@@ -837,6 +1006,7 @@
       var lastMs = performance.now();
       var animTime = 0;
       var travel = 0;
+      var wallClock = 0;
       var lastMorphKey = "";
 
       function frame(now) {
@@ -881,19 +1051,50 @@
             look.wall[1] + (lookNext.wall[1] - look.wall[1]) * mixLook,
             look.wall[2] + (lookNext.wall[2] - look.wall[2]) * mixLook
           ];
+          var splash = [
+            look.splash[0] + (lookNext.splash[0] - look.splash[0]) * mixLook,
+            look.splash[1] + (lookNext.splash[1] - look.splash[1]) * mixLook,
+            look.splash[2] + (lookNext.splash[2] - look.splash[2]) * mixLook
+          ];
+          // animTime already includes pace, and default pace is 120bpm.
+          var beat = animTime * 2;
+          var kick = beatKick(beat);
+          var off = beatKick(beat + 0.5);
+          var hip = Math.sin(beat * Math.PI);
+          var bounce = Math.abs(Math.sin(beat * Math.PI));
           var data = corridor.userData;
           data.solidMat.uniforms.uColor.value.setRGB(tint[0], tint[1], tint[2]);
           data.solidMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
+          data.solidMat.uniforms.uPulse.value = kick;
           data.hoopMat.uniforms.uColor.value.setRGB(tint[0], tint[1], tint[2]);
           data.hoopMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
+          data.hoopMat.uniforms.uPulse.value = off;
+          data.accentMat.uniforms.uColor.value.setRGB(splash[0], splash[1], splash[2]);
+          data.accentMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
+          data.accentMat.uniforms.uPulse.value = off;
           data.wallMat.uniforms.uWall.value.setRGB(wall[0], wall[1], wall[2]);
           data.wallMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
-          data.wallMat.uniforms.uTime.value = t * 0.37;
+          data.wallMat.uniforms.uSplash.value.setRGB(splash[0], splash[1], splash[2]);
+          data.wallMat.uniforms.uKick.value = kick;
+          // Wall time only moves forward. Speed follows the kick; it does
+          // not add a decaying hit onto the clock.
+          wallClock += dt * pace * (0.37 + 0.2 * kick);
+          data.wallMat.uniforms.uTime.value = wallClock;
           data.wallMat.uniforms.uPattern.value = id;
           data.wallMat.uniforms.uPatternNext.value = next;
           data.wallMat.uniforms.uMix.value = morph;
+          data.hazeMatA.uniforms.uColor.value.setRGB(wall[0], wall[1], wall[2]);
+          data.hazeMatA.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
+          data.hazeMatA.uniforms.uTime.value = wallClock * 1.15;
+          data.hazeMatA.uniforms.uKick.value = kick;
+          data.hazeMatB.uniforms.uColor.value.setRGB(splash[0], splash[1], splash[2]);
+          data.hazeMatB.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
+          data.hazeMatB.uniforms.uTime.value = wallClock * 0.82 + 3.0;
+          data.hazeMatB.uniforms.uKick.value = off;
+          data.hazeA.rotation.z = wallClock * data.hazeA.userData.spin;
+          data.hazeB.rotation.z = wallClock * data.hazeB.userData.spin;
 
-          travel += dt * pace * SPEED * (1 + 0.06 * Math.sin(t * 0.7));
+          travel += dt * pace * SPEED * (1 + 0.06 * Math.sin(t * 0.7) + 0.1 * kick);
           var span = SLICES * GAP;
           var slices = data.slices;
           for (var s = 0; s < slices.length; s++) {
@@ -901,38 +1102,58 @@
             slice.position.z = -4 - s * GAP + (travel % span);
             // Recycle while the slice is still in front of the camera.
             if (slice.position.z > -2.2) slice.position.z -= span;
-            slice.rotation.z = t * 0.11 * spin + s * 0.09;
+            slice.rotation.z = t * 0.11 * spin + s * 0.09 + hip * 0.1 * spin;
 
             var inner = slice.getObjectByName("inner");
             var outer = slice.getObjectByName("outer");
             var hoop = slice.getObjectByName("hoop");
-            inner.rotation.z = t * 0.53 * spin + s * 0.2;
-            outer.rotation.z = -t * 0.31 * spin - s * 0.14;
+            var accent = slice.getObjectByName("accent");
+            inner.rotation.z = t * 0.53 * spin + s * 0.2 + kick * 0.16 * spin;
+            outer.rotation.z = -t * 0.31 * spin - s * 0.14 - off * 0.18 * spin;
             hoop.rotation.z = t * 0.23 * spin + s * 0.05;
-            hoop.rotation.x = Math.sin(t * 0.41 + s) * 0.08 * spin;
+            hoop.rotation.x = Math.sin(t * 0.41 + s) * 0.08 * spin + (off - 0.5) * 0.22 * spin;
+            accent.rotation.z = -t * 0.41 * spin - s * 0.07;
+            accent.rotation.x = Math.sin(t * 0.55 + s) * 0.1 * spin + (kick - 0.5) * 0.28 * spin;
+            accent.scale.setScalar(1 + 0.08 * off);
 
-            var pulseA = 1 + 0.07 * Math.sin(t * 2.3 + s);
-            var pulseB = 1 + 0.06 * Math.sin(t * 3.7 + s * 0.5);
+            var pulseA = 1 + 0.07 * Math.sin(t * 2.3 + s) + 0.1 * kick;
+            var pulseB = 1 + 0.06 * Math.sin(t * 3.7 + s * 0.5) + 0.09 * off;
             inner.scale.setScalar(pulseA);
             outer.scale.setScalar(pulseB);
 
+            var innerR = 1.95 * (1 + 0.09 * kick);
+            var outerR = 2.85 * (1 + 0.07 * off);
             for (var k = 0; k < inner.children.length; k++) {
+              var ia = (k / 5) * Math.PI * 2;
+              inner.children[k].position.set(
+                Math.cos(ia) * innerR,
+                Math.sin(ia) * innerR,
+                Math.sin(beat * Math.PI * 2 + k) * 0.16
+              );
               inner.children[k].rotation.x = t * 0.89 * spin + k;
               inner.children[k].rotation.y = t * 0.64 * spin + s;
             }
             for (var m = 0; m < outer.children.length; m++) {
+              var oa = (m / 7) * Math.PI * 2 + 0.2;
+              outer.children[m].position.set(
+                Math.cos(oa) * outerR,
+                Math.sin(oa) * outerR,
+                Math.sin(beat * Math.PI * 2 + m + 0.5) * 0.14
+              );
               outer.children[m].rotation.x = -t * 0.58 * spin + m;
               outer.children[m].rotation.y = t * 0.77 * spin + s;
             }
           }
 
-          camera.position.x = Math.sin(t * 0.29) * 0.2 * sway;
-          camera.position.y = Math.cos(t * 0.43) * 0.15 * sway;
+          camera.position.x = Math.sin(t * 0.29) * 0.2 * sway + hip * 0.26 * sway;
+          camera.position.y = Math.cos(t * 0.43) * 0.15 * sway + (bounce - 0.5) * 0.18 * sway;
           camera.lookAt(
-            Math.sin(t * 0.17) * 0.3 * sway,
+            Math.sin(t * 0.17) * 0.3 * sway + hip * 0.12 * sway,
             Math.cos(t * 0.23) * 0.2 * sway,
             -10
           );
+          // Roll after lookAt, or lookAt would wipe the shake.
+          camera.rotateZ(hip * 0.085 * sway);
 
           resize();
           renderer.render(scene, camera);
@@ -941,6 +1162,8 @@
           var uniforms = foldFilter.resources.meltUniforms.uniforms;
           uniforms.uFold = burst;
           uniforms.uMode = id % 2;
+          uniforms.uTime = animTime;
+          uniforms.uKick = kick;
         } catch (err) {
           showError(err && err.message ? err.message : err);
         }
