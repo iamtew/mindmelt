@@ -326,13 +326,17 @@
     </button>
   </div>
   <script type="module">
-    // Corridor rush with mechanical morphs. Five phases, 12s each.
+    // Corridor rush with mechanical morphs. Five phases, 8 bars each.
+    // At 120bpm one bar is 2 seconds, so a phase is 16 seconds.
     // Solids share one mesh and rebuild into the next solid.
     // Rings, wall, hoops, and camera run on different clocks.
     // A 120bpm groove rides those clocks: inner on the kick, outer on
     // the offbeat, camera on the two. Hits are continuous sines, so
     // nothing snaps back. Contrast splashes sit on some solids, an
     // accent hoop, and wall bands. The frame stays dark.
+    // Every 4 bars a ripple rolls out from the vanishing point.
+    // Every 8 bars a burn and a corridor shock take the frame, then
+    // let go. Those phrase hits ride the same speed clock.
     // Two haze cylinders and radial streaks sell the rush into the
     // center. Haze stays off the view axis.
     // Slices fade and recycle before they reach the camera, so nothing
@@ -341,9 +345,10 @@
     // Time wraps so a long OBS session keeps its precision.
     import * as THREE from "three";
 
-    var PHASE = 12;
+    var PHASE = 16;
     var PHASES = 5;
     var LOOP = PHASE * PHASES;
+    var BAR = 2;
     var SLICES = 12;
     var GAP = 5.6;
     var SPEED = 6.0;
@@ -363,13 +368,14 @@
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
     function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 
-    // Fold stays off for most of a phase, then takes over and lets go.
+    // Fold waits until the 4-bar ripple has passed, then takes the
+    // last two bars and lets go as the next phase arrives.
     // Even phases open from the center. Odd phases close in from the edges.
     function burstAmount(age) {
-      if (age < 0.52) return 0;
-      if (age < 0.7) return smooth((age - 0.52) / 0.18);
-      if (age < 0.86) return 1;
-      return 1 - smooth((age - 0.86) / 0.14);
+      if (age < 0.66) return 0;
+      if (age < 0.78) return smooth((age - 0.66) / 0.12);
+      if (age < 0.9) return 1;
+      return 1 - smooth((age - 0.9) / 0.1);
     }
 
     // Hold the current solid, then rebuild into the next one.
@@ -394,6 +400,18 @@
       var phase = beat - Math.floor(beat);
       if (phase < 0) phase += 1;
       return 0.5 + 0.5 * Math.cos(phase * Math.PI * 2);
+    }
+
+    // Phrase hit on the bar clock. Amount rises fast and lets go
+    // without a snap. Age runs 0 to 1 across the hit, so a ripple
+    // can travel outward while the amount is still loud.
+    function phraseHit(bar, period, width) {
+      var p = bar - Math.floor(bar / period) * period;
+      if (p < 0) p += period;
+      if (p >= width) return { amount: 0, age: 1 };
+      var age = p / width;
+      var amount = age < 0.12 ? smooth(age / 0.12) : 1 - smooth((age - 0.12) / 0.88);
+      return { amount: amount, age: age };
     }
 
     function sourceSolid(id) {
@@ -509,6 +527,7 @@
       "uniform vec3 uSplash;",
       "uniform float uTime;",
       "uniform float uKick;",
+      "uniform float uBurn;",
       "uniform float uPattern;",
       "uniform float uPatternNext;",
       "uniform float uMix;",
@@ -555,6 +574,8 @@
       "  float band = abs(fract(vUv.x * 7.0 + uTime * 0.11) - 0.5);",
       "  float splash = (1.0 - smoothstep(0.0, 0.07, band)) * (0.18 + 0.55 * uKick);",
       "  col += uSplash * splash * (grid * 0.85 + glow * 0.4);",
+      "  col += uSplash * uBurn * (0.42 + grid * 0.9 + glow * 0.35);",
+      "  col *= 1.0 + uBurn * 0.55;",
       "  float fade = smoothstep(2.0, 9.0, vZ) * (1.0 - smoothstep(36.0, 58.0, vZ));",
       "  gl_FragColor = vec4(col, fade);",
       "}"
@@ -622,6 +643,9 @@
       "uniform float uAspect;",
       "uniform float uTime;",
       "uniform float uKick;",
+      "uniform float uRipple;",
+      "uniform float uRippleAge;",
+      "uniform float uBurn;",
       "vec2 mirrorUv(vec2 uv) {",
       "  vec2 m = mod(uv, 2.0);",
       "  return mix(m, 2.0 - m, step(vec2(1.0), m));",
@@ -651,13 +675,21 @@
       "  vec2 pRush = outward * vec2(uAspect, 1.0);",
       "  float rushR = length(pRush);",
       "  float rush = smoothstep(0.06, 0.7, rushR);",
-      "  vec2 uv1 = clamp(uv + outward * 0.028 * rush, 0.0, 1.0);",
-      "  vec2 uv2 = clamp(uv + outward * 0.056 * rush, 0.0, 1.0);",
-      "  vec3 sharp = texture(uTexture, uv).rgb;",
+      "  vec2 dir = rushR > 0.0001 ? pRush / rushR : vec2(0.0);",
+      "  float ringR = 0.1 + uRippleAge * maxR * 1.05;",
+      "  float ring = exp(-pow((rushR - ringR) * 8.0, 2.0)) * uRipple;",
+      "  vec2 sampleUv = clamp(uv + (dir / vec2(uAspect, 1.0)) * ring * 0.045, 0.0, 1.0);",
+      "  sampleUv += vec2(sin(uv.y * 26.0 + uTime * 8.0), cos(uv.x * 21.0 - uTime * 6.4)) * 0.01 * uBurn;",
+      "  sampleUv = clamp(sampleUv, 0.0, 1.0);",
+      "  vec2 uv1 = clamp(sampleUv + outward * 0.028 * rush, 0.0, 1.0);",
+      "  vec2 uv2 = clamp(sampleUv + outward * 0.056 * rush, 0.0, 1.0);",
+      "  vec3 sharp = texture(uTexture, sampleUv).rgb;",
       "  vec3 blur = (sharp + texture(uTexture, uv1).rgb + texture(uTexture, uv2).rgb) / 3.0;",
       "  vec3 raw = mix(sharp, blur, 0.42 * rush);",
-      "  vec3 folded = texture(uTexture, foldCenter(uv)).rgb;",
+      "  vec3 folded = texture(uTexture, foldCenter(sampleUv)).rgb;",
       "  vec3 col = mix(raw, folded, mask);",
+      "  col += col * ring * 0.7;",
+      "  col = mix(col, col * vec3(1.18, 0.78, 0.48) + vec3(0.1, 0.03, 0.01), uBurn * 0.48);",
       "  float ang = atan(pRush.y, pRush.x);",
       "  float lines = pow(abs(sin(ang * 18.0)), 14.0);",
       "  float run = fract(rushR * 3.4 - uTime * 1.45);",
@@ -692,6 +724,7 @@
         uniforms: {
           uTime: { value: 0 },
           uKick: { value: 0 },
+          uBurn: { value: 0 },
           uWall: { value: new THREE.Color(look.wall[0], look.wall[1], look.wall[2]) },
           uFog: { value: new THREE.Color(look.fog[0], look.fog[1], look.fog[2]) },
           uSplash: { value: new THREE.Color(look.splash[0], look.splash[1], look.splash[2]) },
@@ -965,7 +998,10 @@
             uMode: { value: 0, type: "f32" },
             uAspect: { value: 1, type: "f32" },
             uTime: { value: 0, type: "f32" },
-            uKick: { value: 0, type: "f32" }
+            uKick: { value: 0, type: "f32" },
+            uRipple: { value: 0, type: "f32" },
+            uRippleAge: { value: 0, type: "f32" },
+            uBurn: { value: 0, type: "f32" }
           }
         }
       });
@@ -1062,20 +1098,27 @@
           var off = beatKick(beat + 0.5);
           var hip = Math.sin(beat * Math.PI);
           var bounce = Math.abs(Math.sin(beat * Math.PI));
+          var bar = animTime / BAR;
+          var rippleHit = phraseHit(bar, 4, 1.15);
+          var eightHit = phraseHit(bar, 8, 1.7);
+          var ripple = rippleHit.amount;
+          var burn = eightHit.amount;
+          var shock = eightHit.amount;
           var data = corridor.userData;
           data.solidMat.uniforms.uColor.value.setRGB(tint[0], tint[1], tint[2]);
           data.solidMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
-          data.solidMat.uniforms.uPulse.value = kick;
+          data.solidMat.uniforms.uPulse.value = kick + shock * 0.85;
           data.hoopMat.uniforms.uColor.value.setRGB(tint[0], tint[1], tint[2]);
           data.hoopMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
-          data.hoopMat.uniforms.uPulse.value = off;
+          data.hoopMat.uniforms.uPulse.value = off + shock * 0.7;
           data.accentMat.uniforms.uColor.value.setRGB(splash[0], splash[1], splash[2]);
           data.accentMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
-          data.accentMat.uniforms.uPulse.value = off;
+          data.accentMat.uniforms.uPulse.value = off + burn * 0.9;
           data.wallMat.uniforms.uWall.value.setRGB(wall[0], wall[1], wall[2]);
           data.wallMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
           data.wallMat.uniforms.uSplash.value.setRGB(splash[0], splash[1], splash[2]);
           data.wallMat.uniforms.uKick.value = kick;
+          data.wallMat.uniforms.uBurn.value = burn;
           // Wall time only moves forward. Speed follows the kick; it does
           // not add a decaying hit onto the clock.
           wallClock += dt * pace * (0.37 + 0.2 * kick);
@@ -1086,15 +1129,15 @@
           data.hazeMatA.uniforms.uColor.value.setRGB(wall[0], wall[1], wall[2]);
           data.hazeMatA.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
           data.hazeMatA.uniforms.uTime.value = wallClock * 1.15;
-          data.hazeMatA.uniforms.uKick.value = kick;
+          data.hazeMatA.uniforms.uKick.value = kick + burn * 0.8;
           data.hazeMatB.uniforms.uColor.value.setRGB(splash[0], splash[1], splash[2]);
           data.hazeMatB.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
           data.hazeMatB.uniforms.uTime.value = wallClock * 0.82 + 3.0;
-          data.hazeMatB.uniforms.uKick.value = off;
+          data.hazeMatB.uniforms.uKick.value = off + burn;
           data.hazeA.rotation.z = wallClock * data.hazeA.userData.spin;
           data.hazeB.rotation.z = wallClock * data.hazeB.userData.spin;
 
-          travel += dt * pace * SPEED * (1 + 0.06 * Math.sin(t * 0.7) + 0.1 * kick);
+          travel += dt * pace * SPEED * (1 + 0.06 * Math.sin(t * 0.7) + 0.1 * kick + 0.12 * shock);
           var span = SLICES * GAP;
           var slices = data.slices;
           for (var s = 0; s < slices.length; s++) {
@@ -1112,17 +1155,18 @@
             outer.rotation.z = -t * 0.31 * spin - s * 0.14 - off * 0.18 * spin;
             hoop.rotation.z = t * 0.23 * spin + s * 0.05;
             hoop.rotation.x = Math.sin(t * 0.41 + s) * 0.08 * spin + (off - 0.5) * 0.22 * spin;
+            hoop.scale.setScalar(1 + 0.14 * shock);
             accent.rotation.z = -t * 0.41 * spin - s * 0.07;
             accent.rotation.x = Math.sin(t * 0.55 + s) * 0.1 * spin + (kick - 0.5) * 0.28 * spin;
-            accent.scale.setScalar(1 + 0.08 * off);
+            accent.scale.setScalar(1 + 0.08 * off + 0.2 * shock);
 
-            var pulseA = 1 + 0.07 * Math.sin(t * 2.3 + s) + 0.1 * kick;
-            var pulseB = 1 + 0.06 * Math.sin(t * 3.7 + s * 0.5) + 0.09 * off;
+            var pulseA = 1 + 0.07 * Math.sin(t * 2.3 + s) + 0.1 * kick + 0.22 * shock;
+            var pulseB = 1 + 0.06 * Math.sin(t * 3.7 + s * 0.5) + 0.09 * off + 0.18 * shock;
             inner.scale.setScalar(pulseA);
             outer.scale.setScalar(pulseB);
 
-            var innerR = 1.95 * (1 + 0.09 * kick);
-            var outerR = 2.85 * (1 + 0.07 * off);
+            var innerR = 1.95 * (1 + 0.09 * kick + 0.12 * shock);
+            var outerR = 2.85 * (1 + 0.07 * off + 0.1 * shock);
             for (var k = 0; k < inner.children.length; k++) {
               var ia = (k / 5) * Math.PI * 2;
               inner.children[k].position.set(
@@ -1145,15 +1189,15 @@
             }
           }
 
-          camera.position.x = Math.sin(t * 0.29) * 0.2 * sway + hip * 0.26 * sway;
-          camera.position.y = Math.cos(t * 0.43) * 0.15 * sway + (bounce - 0.5) * 0.18 * sway;
+          camera.position.x = Math.sin(t * 0.29) * 0.2 * sway + hip * 0.26 * sway + hip * shock * 0.16 * sway;
+          camera.position.y = Math.cos(t * 0.43) * 0.15 * sway + (bounce - 0.5) * 0.18 * sway + (bounce - 0.5) * shock * 0.12 * sway;
           camera.lookAt(
             Math.sin(t * 0.17) * 0.3 * sway + hip * 0.12 * sway,
             Math.cos(t * 0.23) * 0.2 * sway,
             -10
           );
           // Roll after lookAt, or lookAt would wipe the shake.
-          camera.rotateZ(hip * 0.085 * sway);
+          camera.rotateZ(hip * 0.085 * sway + hip * shock * 0.06 * sway);
 
           resize();
           renderer.render(scene, camera);
@@ -1164,6 +1208,9 @@
           uniforms.uMode = id % 2;
           uniforms.uTime = animTime;
           uniforms.uKick = kick;
+          uniforms.uRipple = ripple;
+          uniforms.uRippleAge = rippleHit.age;
+          uniforms.uBurn = burn;
         } catch (err) {
           showError(err && err.message ? err.message : err);
         }

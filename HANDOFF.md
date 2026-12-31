@@ -8,7 +8,7 @@ Mind Melt is a catalog of looping animations in the browser. The docs landing pa
 
 ## Current state
 
-Docs site, manual, spec, and Justfile are in place. Catalog melts on the landing page: `docs/between-veils/` (WebGL1 shader, no library) and `docs/folded-rush/` (Three.js corridor, PixiJS fold, settings menu, internal speed clock, 120bpm groove, haze, and rush streaks). `docs/vitruvian-man/` (Three.js body, PixiJS sheet) is work-in-progress: the page stays at `vitruvian-man/`, and the landing page leaves it off the Melts list. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. Tabler outline icons used by the folded-rush menu are in `docs/vendor/tabler-icons/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
+Docs site, manual, spec, and Justfile are in place. Catalog melts on the landing page: `docs/between-veils/` (WebGL1 shader, no library) and `docs/folded-rush/` (Three.js corridor, PixiJS fold, settings menu, internal speed clock, 120bpm groove, 8-bar phases, 4-bar ripple, 8-bar burn and shock, haze, and rush streaks). `docs/vitruvian-man/` (Three.js body, PixiJS sheet) is work-in-progress: the page stays at `vitruvian-man/`, and the landing page leaves it off the Melts list. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. Tabler outline icons used by the folded-rush menu are in `docs/vendor/tabler-icons/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
 
 ## Next
 
@@ -253,3 +253,32 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag asked `folded-rush` to groove without audio sync. The rush now hits a 120bpm clock: inner on the kick, outer on the offbeat, camera on the two. Contrast splashes sit on some solids, an accent hoop, and wall bands. File: `docs/folded-rush/index.html`. Trap: a discrete beat that snaps scale back, and a decaying hit added onto wall time.
 - 2026-12-31: Meat Bag liked the jiggle, asked for reset all, a stronger rush into the center, haze, and streaks, then asked for a 2.5rem cog. Two haze cylinders sit off the view axis. Pixi adds radial blur and streaks. The menu has reset all. The cog is 2.5rem, and the panel sits higher so it clears the cog. File: `docs/folded-rush/index.html`. Trap: haze on the view axis, a bright full-frame wash, and a menu that covers the larger cog. Live check still open: watch the groove, haze, and streaks, open the menu, reset all, and confirm the 2.5rem cog.
 - 2026-12-31: Meat Bag marked the `folded-rush-groove` live check passed: the groove, haze, streaks, reset all, and 2.5rem cog look right.
+- 2026-12-31: Meat Bag asked `folded-rush` for rarer hits on a music grid, and said a phase should be 8 bars because 8 is double of 4. Each phase is now 16 seconds. Every 4 bars a ripple rolls out from the vanishing point. Every 8 bars a burn and a corridor shock take the frame. The fold waits for the ripple, then takes the last two bars. File: `docs/folded-rush/index.html`. Trap: a 6-bar phase, a ripple that lights the view axis, and a hit that ignores the speed clock. Live check still open: watch an 8-bar phase, the ripple, the burn and shock, and the fold.
+
+## folded-rush-phrases
+
+Built. Live check still open.
+
+`docs/folded-rush/` already loops on the 120bpm clock. This item puts the rare hits on that same clock, in bars. One bar is 4 beats. At 120bpm a bar is 2 seconds.
+
+**Each phase is 8 bars. A ripple every 4 bars. A burn and a shock every 8 bars.**
+
+- Meat Bag opens `http://localhost:8000/folded-rush/`. The melt still loops by itself. Speed still scales the whole clock, so the bars stay locked to the groove.
+- Each phase is 16 seconds, which is 8 bars. Five phases make a 40-bar loop. The morph still holds, then rebuilds. The fold waits until the 4-bar ripple has passed, then takes the last two bars.
+- Every 4 bars a ripple leaves the vanishing point and rolls out through the frame. The center stays open.
+- Every 8 bars a burn flares the splash color on the walls and hoops, and a corridor shock kicks the solids, hoops, and camera harder than the groove. For a moment that hit owns the frame, then it lets go.
+- No new menu slider. The hits ride the existing speed clock.
+- The trap is a 6-bar phase, a hit that snaps, a bright core on the view axis, a full-white wash, or a speed change that breaks the bar grid.
+
+**Files:** `docs/folded-rush/index.html`. Not `docs/index.html`. Not `spec/spec.md`. Not `docs/md/`. Not `docs/vendor/`.
+
+**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and watch one 8-bar phase. Confirm a ripple near the middle of the phase, a burn and shock at the start of a phase, and a centered fold in the last two bars. Confirm the speed slider still reads 120 at center and the hits stay on the slowed or sped groove. Do not start a second server.
+
+Live check: open `http://localhost:8000/folded-rush/`, watch an 8-bar phase, a 4-bar ripple, an 8-bar burn and shock, and the fold after the ripple.
+
+Rejected. Do not bring these back:
+
+- A 6-bar phase, or rare hits that ignore the 120bpm bar clock.
+- A full-white flash, or a bright core sitting on the view axis.
+- A new menu slider for the hits, unless Meat Bag asks for one.
+- Audio capture, a manual page, a package manifest, a CDN, or a second server.
