@@ -4,11 +4,11 @@ Read this file at the start of a session. A unit is not done until this file mat
 
 ## Goal
 
-Mind Melt is a catalog of looping animations in the browser. The docs landing page lists catalog melts. A work-in-progress melt stays at its URL and is left off that list. Each melt is a subdirectory with one looping animation. PixiJS, Three.js, and other graphics libraries are vendored in the repo, not loaded from a CDN. Animations must stay performant on an old PC and work as an OBS browser source.
+Mind Melt is a catalog of looping animations in the browser. The docs landing page lists catalog melts. A work-in-progress melt stays at its URL and is left off that list. Each melt is a subdirectory with one looping animation. PixiJS, Three.js, and other graphics libraries are vendored in the repo, not loaded from a CDN. Animations must stay performant on an old PC and work as an OBS browser source. A melt asked for after the new-melt contract also fills a phone window, copies the `folded-rush` settings menu into its page, and runs on a 120bpm clock.
 
 ## Current state
 
-Docs site, manual, spec, and Justfile are in place. Catalog melts on the landing page: `docs/between-veils/` (WebGL1 shader, no library) and `docs/folded-rush/` (Three.js corridor, PixiJS fold, settings menu, internal speed clock, 120bpm groove, 8-bar phases, 4-bar ripple, 8-bar burn and shock, haze, and rush streaks). `docs/vitruvian-man/` (Three.js body, PixiJS sheet) is work-in-progress: the page stays at `vitruvian-man/`, and the landing page leaves it off the Melts list. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. Tabler outline icons used by the folded-rush menu are in `docs/vendor/tabler-icons/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
+Docs site, manual, spec, and Justfile are in place. Catalog melts on the landing page: `docs/between-veils/` (WebGL1 shader, no library) and `docs/folded-rush/` (Three.js corridor, PixiJS fold, settings menu, internal speed clock, 120bpm groove, 8-bar phases, 4-bar ripple, 8-bar burn and shock, haze, and rush streaks). `docs/vitruvian-man/` (Three.js body, PixiJS sheet) is work-in-progress: the page stays at `vitruvian-man/`, and the landing page leaves it off the Melts list. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. Tabler outline icons used by the folded-rush menu are in `docs/vendor/tabler-icons/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt. A melt asked for after the new-melt contract follows `spec/spec.md`: phone framing, the folded-rush menu copied into that page, and a 120bpm clock. Existing melts stay as they are unless asked.
 
 ## Next
 
@@ -16,8 +16,9 @@ Docs site, manual, spec, and Justfile are in place. Catalog melts on the landing
 - List catalog melts on the landing page. Leave a work-in-progress melt off that list.
 - Vendor PixiJS, Three.js, and any other graphics library under `docs/vendor/` with its license file. Do not load them from a CDN.
 - Keep each animation smooth on an old PC and usable as an OBS browser source.
+- A new melt fills a phone window, copies the `folded-rush` settings menu into its page, and runs on a 120bpm clock. Existing melts stay as they are unless asked.
 
-`just docs` in `Justfile` already serves http://localhost:8000. Do not start a second server. No package manifest, no build step, and no per-melt page under `docs/md/`. There is no test suite. A graphics library goes in `docs/vendor/<library>/` with its license beside the copy, and only when that page needs it. Never a CDN. Three.js r188 lives in `docs/vendor/three/` (`three.module.js` and `three.core.js`). PixiJS 8.24.0 lives in `docs/vendor/pixi/pixi.min.js`. Checklist: `.cursor/rules/melt.mdc`. Contract: `spec/spec.md`.
+`just docs` in `Justfile` already serves http://localhost:8000. Do not start a second server. No package manifest, no build step, and no per-melt page under `docs/md/`. There is no test suite. A graphics library goes in `docs/vendor/<library>/` with its license beside the copy, and only when that page needs it. Never a CDN. Three.js r188 lives in `docs/vendor/three/` (`three.module.js` and `three.core.js`). PixiJS 8.24.0 lives in `docs/vendor/pixi/pixi.min.js`. Tabler menu icons live in `docs/vendor/tabler-icons/`. Checklist: `.cursor/rules/melt.mdc`. Contract: `spec/spec.md`. Copy the menu from `docs/folded-rush/index.html`. Do not extract shared menu files unless asked.
 
 Build none of the four melts below until Mikael asks for that name. They are not part of Next. Keep their pictures separate.
 
@@ -259,6 +260,7 @@ Rejected. Do not bring these back:
 - 2026-12-31: Check pass found `folded-rush` destroyed the old canvas texture before `sceneTex` pointed at the new one. A throw in destroy left the frame loop updating a texture the sprite no longer used. Resize now swaps `sceneTex` first, then destroys the previous texture. File: `docs/folded-rush/index.html`. Trap: destroying the old canvas texture while `sceneTex` still names it.
 - 2026-12-31: Meat Bag marked the `folded-rush-mobile` live check passed: the corridor stays centered and fills the frame on a phone.
 - 2026-12-31: Meat Bag marked the `folded-rush-phrases` live check passed: an 8-bar phase, a 4-bar ripple, an 8-bar burn and shock, and the fold after the ripple.
+- 2026-12-31: Meat Bag called `folded-rush` the pattern for future melts. Spec, melt rule, and manual now say a new melt fills a phone window, copies the folded-rush menu, and runs on a 120bpm clock. Existing melts stay as they are. Files: `spec/spec.md`, `.cursor/rules/melt.mdc`, `docs/md/melts.md`, `docs/md/overview.md`, `AGENTS.md`. Trap: retrofitting `between-veils` or `vitruvian-man`, extracting shared menu files, or following a parked melt's old "no controls" line over the spec. Live check still open: read `spec/spec.md` New melts and confirm it matches the ask.
 
 ## folded-rush-phrases
 
@@ -314,3 +316,32 @@ Rejected. Do not bring these back:
 
 - A crop of the corridor, or a sprite scaled against the default 300x150 canvas.
 - A wider camera FOV unless Meat Bag asks for one after this framing fix.
+
+## melt-contract
+
+Landed.
+
+`folded-rush` is the pattern for a melt asked for after this unit. Existing melts stay as they are.
+
+**A new melt fills a phone window, copies the folded-rush menu, and runs on a 120bpm clock.**
+
+- Meat Bag asks for a new melt. That page fills the window on a desktop and on a phone, in portrait and in landscape, and stays centered.
+- The local page shows the folded-rush cog and menu. Each control has a reset. Reset all is there. Hover shows a label tip. A tap on a phone shows the same tip. An OBS browser source hides the chrome.
+- The melt runs on an internal 120bpm clock, counted in beats and bars. Speed scales that clock. The picture chooses how it uses the beat.
+- Copy the menu from `docs/folded-rush/index.html` into the new page. Do not extract shared menu files unless asked.
+- `between-veils`, `folded-rush`, and `vitruvian-man` keep their current pages unless a later request changes them.
+- The four parked melts still say no controls. When Meat Bag asks to build one, the spec contract wins.
+- The trap is retrofitting an existing melt, a shared menu extract, or a parked "no controls" line that overrides the spec.
+
+**Files:** `spec/spec.md`. `.cursor/rules/melt.mdc`. `docs/md/melts.md`. `docs/md/overview.md`. `AGENTS.md`. Not `docs/folded-rush/`. Not `docs/between-veils/`. Not `docs/vitruvian-man/`. Not `docs/index.html`. Not `docs/vendor/`.
+
+**Tests:** No test suite. Read `spec/spec.md` New melts, `.cursor/rules/melt.mdc`, and `docs/md/melts.md`. Confirm a new melt must fill a phone window, have the settings menu with resets, and run on a 120bpm clock. Confirm existing melts are left as they are.
+
+Live check: read `spec/spec.md` New melts and confirm it matches the ask: phone framing, settings menu with icons and resets, 120bpm clock, new melts only.
+
+Rejected. Do not bring these back:
+
+- Retrofitting `between-veils` or `vitruvian-man` as part of this unit.
+- Shared menu CSS or JS under `docs/css` or `docs/js`.
+- A groove that every melt must copy from `folded-rush`. The clock is shared. The picture chooses the hits.
+- Audio capture.

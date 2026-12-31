@@ -13,7 +13,23 @@ When the Meat Bag asks to make a new melt, the words after "melt" are its name a
 2. Keep it smooth on an old PC. The page URL is the OBS browser source: `http://localhost:8000/<name>/` when `just docs` is running.
 3. Load graphics libraries from `docs/vendor/<library>/`. PixiJS and Three.js are the usual ones. If a library is missing, vendor its files and its license there. Do not use a CDN.
 4. Add a link to `<name>/` in the Melts section of `docs/index.html`. Delete the "no melts yet" line when the first melt exists.
+5. Follow the new-melt contract in `spec/spec.md`. Copy the menu, clock, and resize pattern from `docs/folded-rush/index.html` into that page. Do not extract shared menu files until a later request asks for them.
 
 Example: "make a new melt slow drift" creates `docs/slow-drift/index.html` and a landing link to `slow-drift/`.
 
-If the request names a melt and does not describe the picture, ask before writing it. Do not add melts that were not asked for. Do not add a package manifest or a build step. Do not add a manual page per melt.
+If the request names a melt and does not describe the picture, ask before writing it. Do not add melts that were not asked for. Do not add a package manifest or a build step. Do not add a manual page per melt. Do not retrofit `between-veils`, `folded-rush`, or `vitruvian-man` unless asked.
+
+## New melt page
+
+Copy these from `folded-rush`. The picture stays the new melt's own.
+
+- Viewport meta. Canvas fills the window. Size from the window, not from the canvas default 300x150. After the drawing buffer matches the window, rebuild a canvas texture, then size the sprite. Record the size only after that work succeeds. Swap to the new texture before destroying the old one.
+- Draw at CSS pixels (`pixelRatio` 1) unless a later request asks for a sharper buffer.
+- Cog in the bottom right, about `2.5rem`, `mix-blend-mode: overlay`. Menu sits above the cog. Tabler `settings.svg`, `x.svg`, and `restore.svg` load from `docs/vendor/tabler-icons/`.
+- Hide chrome when `window.obsstudio` is set or the user agent contains `OBS/`.
+- Custom sliders, current value, per-control reset, reset all. Hover shows the label tip. On touch, a tap on the label shows the same tip. No menu preview.
+- Speed is bipolar: center 120, left 60, right 210. Accumulate scaled time so a speed change does not jump. Count beats as `animTime * 2` at the default pace, and bars as `animTime / 2`.
+- Hits stay continuous. A clock that should advance only moves forward. Clamp frame `dt`. Wrap loop time, and treat a negative first-frame time as zero.
+- Show a short error if WebGL or a library fails to load.
+
+The trap is a 300x150 buffer stretched across the window, a sprite sized against a stale canvas texture, chrome left visible in OBS, a speed change that resets the clock, a beat that snaps, or a CDN icon.

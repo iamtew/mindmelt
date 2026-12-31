@@ -22,8 +22,8 @@ No package manifest and no build step. The site is static files under `docs/`. E
 
 ## Melt
 
-A melt is one looping animation in this catalog. To add one, create `docs/<name>/index.html`, link it from the landing page, and load graphics libraries from `docs/vendor/`. The checklist is `.cursor/rules/melt.mdc`. The contract is `spec/spec.md`.
+A melt is one looping animation in this catalog. To add one, create `docs/<name>/index.html`, link it from the landing page, and load graphics libraries from `docs/vendor/`. A new melt also fills a phone window, copies the `folded-rush` settings menu into its page, and runs on a 120bpm clock. Existing melts stay as they are unless asked. The checklist is `.cursor/rules/melt.mdc`. The contract is `spec/spec.md`.
 
 ## Constraints
 
-Animations must stay performant on an old PC and work as an OBS browser source. PixiJS, Three.js, and any other graphics library are vendored under `docs/vendor/`. Pages must not load them from a CDN.
+Animations must stay performant on an old PC and work as an OBS browser source. A new melt must also look right on a phone. PixiJS, Three.js, and any other graphics library are vendored under `docs/vendor/`. Pages must not load them from a CDN.
