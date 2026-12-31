@@ -335,6 +335,7 @@
     // land eases down to the water so the shore has no sharp drop.
     // Flow lines on the water move like the land contours. The river
     // uses the splash color so it reads apart from the land.
+    // A hard bank line separates water from land.
     // The land scrolls toward the camera. Travel keeps climbing so the
     // noise field never jumps. A wrap would cut to a different ridge.
     // Hits stay continuous. Speed scales one clock.
@@ -445,11 +446,12 @@
       "  return max(max(-left - x, x - right), 0.0);",
       "}",
       "float riverMask(vec2 p) {",
-      "  return 1.0 - smoothstep(0.0, 0.7, riverEdge(p));",
+      "  // Tight edge so water and land meet on a hard line.",
+      "  return 1.0 - smoothstep(0.0, 0.12, riverEdge(p));",
       "}",
       "float riverShore(vec2 p) {",
-      "  // Wide ease from the waterline up onto the valley floor.",
-      "  float t = 1.0 - smoothstep(0.0, 5.2, riverEdge(p));",
+      "  // Short ease from the waterline up onto the valley floor.",
+      "  float t = 1.0 - smoothstep(0.0, 1.6, riverEdge(p));",
       "  return t * t * (3.0 - 2.0 * t);",
       "}",
       "float riverWave(vec2 p, float time) {",
@@ -526,9 +528,8 @@
       "  float glow = 1.0 - smoothstep(0.0, glowW, f);",
       "  float lineFade = 1.0 - smoothstep(16.0, 40.0, vDist);",
       "  float river = riverMask(vXz);",
-      "  float shore = riverShore(vXz);",
-      "  core *= lineFade * (1.0 - shore);",
-      "  glow *= lineFade * (1.0 - shore);",
+      "  core *= lineFade * (1.0 - river);",
+      "  glow *= lineFade * (1.0 - river);",
       "  vec3 dx = dFdx(vec3(vXz.x, vH, vXz.y));",
       "  vec3 dy = dFdy(vec3(vXz.x, vH, vXz.y));",
       "  vec3 n = normalize(cross(dx, dy));",
@@ -551,8 +552,8 @@
       "  float waterF = abs(fract(waterScaled) - 0.5);",
       "  float waterCore = 1.0 - smoothstep(0.0, 0.04, waterF);",
       "  float waterGlow = 1.0 - smoothstep(0.0, 0.16, waterF);",
-      "  waterCore *= lineFade;",
-      "  waterGlow *= lineFade;",
+      "  waterCore *= lineFade * river;",
+      "  waterGlow *= lineFade * river;",
       "  float crestSpark = pow(max(sin(across * 11.0 + flow * 1.4), 0.0), 14.0);",
       "  float crestWave = smoothstep(0.016, 0.036, riverWave(vXz, uTime)) * (0.25 + 0.75 * crestSpark);",
       "  vec3 water = uSplash * 0.28 + uFog * 0.1;",
@@ -560,7 +561,9 @@
       "  water += mix(uSplash, vec3(1.0), 0.35) * waterCore * (0.9 + 0.2 * uKick);",
       "  water += uTint * crestWave * (0.55 + 0.45 * uKick) * 0.55;",
       "  col = mix(col, water, river);",
-      "  col = mix(col, mix(col, water, 0.4), shore * (1.0 - river));",
+      "  // Thin bank line on the waterline.",
+      "  float bank = 1.0 - smoothstep(0.0, 0.1, abs(riverEdge(vXz) - 0.04));",
+      "  col += mix(uTint, uSplash, 0.35) * bank * lineFade * 0.85;",
       "  float far = smoothstep(12.0, 38.0, vDist);",
       "  col = mix(col, ground + uTint * 0.06, far * 0.82 * (1.0 - river * 0.65));",
       "  float fog = 1.0 - exp(-vDist * 0.052);",
