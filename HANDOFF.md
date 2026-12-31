@@ -172,7 +172,7 @@ Rejected. Do not bring these back:
 
 ## folded-rush-music
 
-Built. Live check unconfirmed.
+Built. Live check failed, then fixed. Live check unconfirmed.
 
 `docs/folded-rush/` is already on the Melts list and live-checked. This item adds a settings menu and a music clock to that melt. It does not change the corridor picture.
 
@@ -213,3 +213,4 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag marked the `folded-rush` live check passed: octahedra rebuild into cubes, one fold burst, and objects do not flash into the camera.
 - 2026-12-31: Meat Bag asked for a `folded-rush` settings menu and music clock. Decided, not built. Files when built: `docs/folded-rush/index.html`, `docs/vendor/tabler-icons/`. Trap: Sesh Helpers glass chrome, OBS mixer capture, or every part hitting the same beat.
 - 2026-12-31: Built `folded-rush-music`. Files: `docs/folded-rush/index.html`, `docs/vendor/tabler-icons/` (`settings.svg`, `volume.svg`, `x.svg`, `LICENSE`). Default URL stays clean. Double-click opens the ink menu. Audio prefers a loopback device after permission. Silence keeps the 120bpm ratios. Trap: resetting the wall clock on every onset, which would make the wall hit with every beat. Live check still open: play music through loopback and watch the speaker plus the offset hits.
+- 2026-12-31: Meat Bag said `folded-rush` stuttered back and forth and had no settings menu. Live sample: travel stayed forward, wall time reversed on each wall hit, inner scale snapped back after each beat. The wall hit had added a decaying offset to `uTime`. Hits are smaller now, and wall time only moves forward. Double-click still opens the menu. File: `docs/folded-rush/index.html`. Trap: adding a decaying hit onto a clock that should only advance.

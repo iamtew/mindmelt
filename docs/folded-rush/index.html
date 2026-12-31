@@ -559,7 +559,8 @@
     }
 
     function decayHits(dt) {
-      var fade = Math.pow(0.02, dt);
+      // Ease the hit out. A hard snap back reads as a stutter.
+      var fade = Math.exp(-dt * 5);
       hitTravel *= fade;
       hitInner *= fade;
       hitOuter *= fade;
@@ -701,10 +702,12 @@
       function closeMenu() {
         document.body.classList.remove("menu-on");
       }
-      document.addEventListener("dblclick", function (event) {
+      function onDblClick(event) {
         if (event.target.closest("#menu") || event.target.closest("#chrome")) return;
         openMenu();
-      });
+      }
+      document.addEventListener("dblclick", onDblClick);
+      meltCanvas.addEventListener("dblclick", onDblClick);
       cog.addEventListener("click", openMenu);
       close.addEventListener("click", closeMenu);
       toggle.addEventListener("click", function () {
@@ -872,12 +875,13 @@
           data.hoopMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
           data.wallMat.uniforms.uWall.value.setRGB(wall[0], wall[1], wall[2]);
           data.wallMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
-          data.wallMat.uniforms.uTime.value = t * 0.37 + wallStep * 0.28 + hitWall * 0.12;
+          // Wall time only moves forward. A decaying hit offset would slide the pattern back.
+          data.wallMat.uniforms.uTime.value = t * 0.37 + wallStep * 0.28;
           data.wallMat.uniforms.uPattern.value = id;
           data.wallMat.uniforms.uPatternNext.value = next;
           data.wallMat.uniforms.uMix.value = morph;
 
-          travel += dt * SPEED * (1 + 0.06 * Math.sin(t * 0.7) + 0.32 * hitTravel);
+          travel += dt * SPEED * (1 + 0.06 * Math.sin(t * 0.7) + 0.1 * hitTravel);
           var span = SLICES * GAP;
           var slices = data.slices;
           for (var s = 0; s < slices.length; s++) {
@@ -895,8 +899,8 @@
             hoop.rotation.z = t * 0.23 + s * 0.05 + hoopTurn;
             hoop.rotation.x = Math.sin(t * 0.41 + s) * 0.08;
 
-            var pulseA = 1 + 0.07 * Math.sin(t * 2.3 + s) + 0.16 * hitInner;
-            var pulseB = 1 + 0.06 * Math.sin(t * 3.7 + s * 0.5) + 0.16 * hitOuter;
+            var pulseA = 1 + 0.07 * Math.sin(t * 2.3 + s) + 0.05 * hitInner;
+            var pulseB = 1 + 0.06 * Math.sin(t * 3.7 + s * 0.5) + 0.05 * hitOuter;
             inner.scale.setScalar(pulseA);
             outer.scale.setScalar(pulseB);
 
