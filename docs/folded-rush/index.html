@@ -23,7 +23,6 @@
     #menu { display: none; }
     body.menu-on #menu { display: block; }
     html.obs #chrome, html.obs #menu { display: none; }
-    html.obs.menu-on #menu { display: block; }
     .icon {
       display: block;
       width: 1.5rem;
@@ -33,7 +32,6 @@
       mask: var(--icon) center / contain no-repeat;
     }
     #cog .icon { --icon: url("../vendor/tabler-icons/settings.svg"); }
-    #speaker { --icon: url("../vendor/tabler-icons/volume.svg"); }
     #close .icon {
       --icon: url("../vendor/tabler-icons/x.svg");
       width: 1.1rem;
@@ -44,9 +42,6 @@
       right: 0.85rem;
       bottom: 0.85rem;
       z-index: 2;
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
       color: #fff;
       mix-blend-mode: overlay;
       pointer-events: none;
@@ -60,30 +55,30 @@
       color: inherit;
       cursor: pointer;
     }
-    #speaker[hidden] { display: none; }
     #menu {
       position: fixed;
       right: 0.85rem;
       bottom: 2.9rem;
       z-index: 3;
-      width: 16.5rem;
-      padding: 0.7rem 0.8rem 0.85rem;
-      background: #0a0908;
-      border: 1px solid #3a3630;
-      color: #c8c2b4;
-      font: 13px/1.45 "Segoe UI", sans-serif;
+      width: 18.5rem;
+      padding: 0.85rem 0.95rem 1rem;
+      color: #d7e7f2;
+      font: 12px/1.4 "Segoe UI", sans-serif;
+      pointer-events: none;
     }
+    #menu header, #menu label, #close { pointer-events: auto; }
     #menu header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 0.65rem;
+      margin-bottom: 6.4rem;
     }
     #menu h1 {
       margin: 0;
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: 0.04em;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
     }
     #close {
       margin: 0;
@@ -93,26 +88,28 @@
       color: inherit;
       cursor: pointer;
     }
-    #menu p { margin: 0.45rem 0 0; color: #8d877c; }
-    #audio-toggle, .device {
-      display: block;
+    #menu label {
+      display: grid;
+      grid-template-columns: 3.4rem 1fr 2.6rem;
+      align-items: center;
+      gap: 0.45rem;
+      margin-top: 0.55rem;
+    }
+    #menu output {
+      text-align: right;
+      color: #9fd4ea;
+      font-variant-numeric: tabular-nums;
+    }
+    #menu input[type="range"] {
       width: 100%;
-      margin: 0.35rem 0 0;
-      padding: 0.35rem 0.45rem;
-      border: 1px solid #3a3630;
-      background: #0a0908;
-      color: inherit;
-      font: inherit;
-      text-align: left;
+      margin: 0;
+      accent-color: #7ad4f0;
+      background: transparent;
       cursor: pointer;
     }
-    .device[aria-pressed="true"] { border-color: #c8c2b4; }
-    #devices {
-      margin-top: 0.55rem;
-      max-height: 14rem;
-      overflow: auto;
+    #menu .bipolar input[type="range"] {
+      background: linear-gradient(#9fd4ea, #9fd4ea) center / 2px 0.7rem no-repeat;
     }
-    #devices[hidden] { display: none; }
   </style>
   <script type="importmap">
     { "imports": { "three": "../vendor/three/three.module.js" } }
@@ -129,7 +126,6 @@
   <canvas id="scene"></canvas>
   <canvas id="melt"></canvas>
   <div id="chrome">
-    <span id="speaker" class="icon" hidden aria-hidden="true"></span>
     <button id="cog" type="button" aria-label="settings">
       <span class="icon" aria-hidden="true"></span>
     </button>
@@ -141,9 +137,10 @@
         <span class="icon" aria-hidden="true"></span>
       </button>
     </header>
-    <button id="audio-toggle" type="button">audio off</button>
-    <div id="devices" hidden></div>
-    <p id="audio-note">The browser hides output device names until permission is allowed.</p>
+    <label class="bipolar">speed <input id="speed" type="range" min="-100" max="100" value="0" step="1"> <output id="speed-out">120</output></label>
+    <label>fold <input id="fold" type="range" min="0" max="100" value="100" step="1"> <output id="fold-out">1.00</output></label>
+    <label>spin <input id="spin" type="range" min="0" max="200" value="100" step="1"> <output id="spin-out">1.00</output></label>
+    <label>sway <input id="sway" type="range" min="0" max="200" value="100" step="1"> <output id="sway-out">1.00</output></label>
   </div>
   <script type="module">
     // Corridor rush with mechanical morphs. Five phases, 12s each.
@@ -523,263 +520,39 @@
       return group;
     }
 
-    // Beat clock. Heard beats follow the audio. Silence follows 120bpm.
-    // Travel and the inner ring hit every beat. Outer ring every other beat.
-    // Hoops turn every third beat. Wall steps 3 times in 2 beats, so the
-    // ratios meet again every six beats. Morph, fold, and camera stay off this clock.
-    var BPM = 120;
-    var beatInterval = 60 / BPM;
-    var nextBeatAt = 0;
-    var nextWallAt = 0;
-    var beatCount = 0;
-    var hitTravel = 0;
-    var hitInner = 0;
-    var hitOuter = 0;
-    var hitHoop = 0;
-    var hitWall = 0;
-    var hoopTurn = 0;
-    var heardUntil = 0;
-    var lastOnsetAt = -10;
-    var energyAvg = 0.02;
-    var audioOn = false;
-    var audioCtx = null;
-    var audioStream = null;
-    var analyser = null;
-    var timeData = null;
-    var freqData = null;
-    var chosenDevice = "";
+    // Internal clock. Center speed is 120bpm, which is 1x.
+    // The slow half of the slider moves at 1x. The fast half moves at 1.5x.
+    var settings = { speed: 0, fold: 1, spin: 1, sway: 1 };
 
-    function isLoopback(label) {
-      return /stereo mix|loopback|what u hear|wave out mix|cable output|virtual audio cable|vb-audio|voicemeeter|blackhole|soundflower/i.test(label || "");
+    function speedFromSlider(value) {
+      var s = clamp(value / 100, -1, 1);
+      if (s <= 0) return 1 + s * 0.5;
+      return 1 + s * 0.75;
     }
 
-    function fireBeat() {
-      beatCount += 1;
-      hitTravel = 1;
-      hitInner = 1;
-      if (beatCount % 2 === 0) hitOuter = 1;
-      if (beatCount % 3 === 0) hitHoop = 1;
+    function bpmFromSlider(value) {
+      return Math.round(120 * speedFromSlider(value));
     }
 
-    function fireWall() {
-      hitWall = 1;
-    }
-
-    function decayHits(dt) {
-      // Ease the hit out. A hard snap back reads as a stutter.
-      var fade = Math.exp(-dt * 5);
-      hitTravel *= fade;
-      hitInner *= fade;
-      hitOuter *= fade;
-      hitHoop *= fade;
-      hitWall *= fade;
-    }
-
-    function tickInternal(nowSec) {
-      // Catch up if a frame arrived late, but do not dump a burst after a stall.
-      if (nowSec - nextBeatAt > 1.5) nextBeatAt = nowSec;
-      if (nowSec - nextWallAt > 1.5) nextWallAt = nowSec;
-      while (nowSec >= nextBeatAt) {
-        fireBeat();
-        nextBeatAt += beatInterval;
-      }
-      while (nowSec >= nextWallAt) {
-        fireWall();
-        nextWallAt += beatInterval * 2 / 3;
-      }
-    }
-
-    function readAudio(nowSec) {
-      if (!analyser || !timeData) return false;
-      analyser.getByteTimeDomainData(timeData);
-      analyser.getByteFrequencyData(freqData);
-      var sum = 0;
-      for (var i = 0; i < timeData.length; i++) {
-        var v = (timeData[i] - 128) / 128;
-        sum += v * v;
-      }
-      var rms = Math.sqrt(sum / timeData.length);
-      var bass = 0;
-      var bassBins = Math.min(12, freqData.length);
-      for (var b = 1; b < bassBins; b++) bass += freqData[b];
-      bass /= bassBins * 255;
-      var energy = rms * 0.55 + bass * 0.45;
-      energyAvg = energyAvg * 0.92 + energy * 0.08;
-      var silent = rms < 0.012;
-      if (!silent && energy > energyAvg * 1.38 && energy > 0.04 && nowSec - lastOnsetAt > 0.28) {
-        var gap = nowSec - lastOnsetAt;
-        if (gap > 0.28 && gap < 1.2) beatInterval = beatInterval * 0.7 + gap * 0.3;
-        lastOnsetAt = nowSec;
-        heardUntil = nowSec + 1.05;
-        fireBeat();
-        nextBeatAt = nowSec + beatInterval;
-      }
-      return !silent && nowSec < heardUntil;
-    }
-
-    function setSpeaker(on) {
-      var speaker = document.getElementById("speaker");
-      speaker.hidden = !on;
-    }
-
-    function stopAudio() {
-      if (audioStream) {
-        audioStream.getTracks().forEach(function (track) { track.stop(); });
-        audioStream = null;
-      }
-      analyser = null;
-      timeData = null;
-      freqData = null;
-    }
-
-    function outputDevices(devices) {
-      return devices.filter(function (d) {
-        return d.kind === "audiooutput" && d.deviceId !== "communications";
-      });
-    }
-
-    function loopbackDevices(devices) {
-      return devices.filter(function (d) {
-        return d.kind === "audioinput" && d.label && isLoopback(d.label);
-      });
-    }
-
-    function captureForOutput(output, devices) {
-      var loops = loopbackDevices(devices);
-      var i;
-      if (output && output.groupId) {
-        for (i = 0; i < loops.length; i++) {
-          if (loops[i].groupId === output.groupId) return loops[i];
-        }
-      }
-      if (output && output.label) {
-        for (i = 0; i < loops.length; i++) {
-          if (loops[i].label.indexOf(output.label) !== -1) return loops[i];
-        }
-      }
-      return loops[0] || null;
-    }
-
-    function fillDevices(devices) {
-      var box = document.getElementById("devices");
-      var list = outputDevices(devices);
-      box.innerHTML = "";
-      box.hidden = false;
-      if (!list.length) {
-        var empty = document.createElement("p");
-        empty.textContent = "No audio devices";
-        box.appendChild(empty);
-        return;
-      }
-      list.forEach(function (d, index) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "device";
-        btn.textContent = d.label || ("output " + (index + 1));
-        btn.setAttribute("aria-pressed", d.deviceId && d.deviceId === chosenDevice ? "true" : "false");
-        btn.addEventListener("click", function () {
-          chosenDevice = d.deviceId || "";
-          fillDevices(devices);
-          startAudio(d.deviceId, d.kind);
-        });
-        box.appendChild(btn);
-      });
-    }
-
-    async function refreshDevices() {
-      var note = document.getElementById("audio-note");
-      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
-        fillDevices([]);
-        return;
-      }
-      var devices = [];
-      try {
-        devices = await navigator.mediaDevices.enumerateDevices();
-        var named = outputDevices(devices).some(function (d) { return d.label; });
-        // Edge hides device names until the page has media permission.
-        if (!named) {
-          var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          stream.getTracks().forEach(function (track) { track.stop(); });
-          devices = await navigator.mediaDevices.enumerateDevices();
-        }
-        fillDevices(devices);
-        if (!outputDevices(devices).some(function (d) { return d.label; })) {
-          note.textContent = "The browser hid the output device names. Allow the permission prompt to list them.";
-        }
-      } catch (err) {
-        fillDevices(devices);
-        note.textContent = "The browser hid the output device names. Allow the permission prompt to list them.";
-      }
-    }
-
-    async function openCapture(deviceId) {
-      audioStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          deviceId: { exact: deviceId },
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false
-        }
-      });
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") await audioCtx.resume();
-      var source = audioCtx.createMediaStreamSource(audioStream);
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 1024;
-      analyser.smoothingTimeConstant = 0.4;
-      source.connect(analyser);
-      timeData = new Uint8Array(analyser.fftSize);
-      freqData = new Uint8Array(analyser.frequencyBinCount);
-    }
-
-    async function startAudio(deviceId, kind) {
-      var note = document.getElementById("audio-note");
-      var devices = [];
-      try {
-        stopAudio();
-        devices = await navigator.mediaDevices.enumerateDevices();
-        var outputs = outputDevices(devices);
-        var chosen = null;
-        var captureId = "";
-        if (kind === "audioinput" && deviceId) {
-          captureId = deviceId;
-          chosenDevice = deviceId;
-        } else {
-          chosen = outputs.filter(function (d) { return d.deviceId === deviceId; })[0]
-            || outputs.filter(function (d) { return d.deviceId === "default"; })[0]
-            || outputs[0]
-            || null;
-          var capture = captureForOutput(chosen, devices);
-          if (!capture) throw new Error("no loopback");
-          captureId = capture.deviceId;
-          chosenDevice = chosen ? chosen.deviceId : captureId;
-        }
-        await openCapture(captureId);
-        fillDevices(devices);
-        audioOn = true;
-        document.getElementById("audio-toggle").textContent = "audio on";
-        note.textContent = "Listening to the output. Play music on this PC.";
-      } catch (err) {
-        audioOn = false;
-        stopAudio();
-        fillDevices(devices);
-        document.getElementById("audio-toggle").textContent = "audio off";
-        note.textContent = "No capture device for that output. Enable Stereo Mix or a loopback input. The melt keeps the 120bpm clock.";
-      }
+    function readSettings() {
+      settings.speed = Number(document.getElementById("speed").value);
+      settings.fold = Number(document.getElementById("fold").value) / 100;
+      settings.spin = Number(document.getElementById("spin").value) / 100;
+      settings.sway = Number(document.getElementById("sway").value) / 100;
+      document.getElementById("speed-out").textContent = String(bpmFromSlider(settings.speed));
+      document.getElementById("fold-out").textContent = settings.fold.toFixed(2);
+      document.getElementById("spin-out").textContent = settings.spin.toFixed(2);
+      document.getElementById("sway-out").textContent = settings.sway.toFixed(2);
     }
 
     function bindMenu() {
-      var toggle = document.getElementById("audio-toggle");
       var cog = document.getElementById("cog");
       var close = document.getElementById("close");
       function openMenu() {
         document.body.classList.add("menu-on");
-        document.documentElement.classList.add("menu-on");
-        refreshDevices();
       }
       function closeMenu() {
         document.body.classList.remove("menu-on");
-        document.documentElement.classList.remove("menu-on");
       }
       function onDblClick(event) {
         if (event.target.closest("#menu") || event.target.closest("#chrome")) return;
@@ -789,22 +562,10 @@
       meltCanvas.addEventListener("dblclick", onDblClick);
       cog.addEventListener("click", openMenu);
       close.addEventListener("click", closeMenu);
-      toggle.addEventListener("click", function () {
-        if (audioOn) {
-          audioOn = false;
-          stopAudio();
-          setSpeaker(false);
-          toggle.textContent = "audio off";
-          document.getElementById("audio-note").textContent = "Pick the output you listen on.";
-          beatInterval = 60 / BPM;
-          return;
-        }
-        refreshDevices();
-        document.getElementById("audio-note").textContent = "Pick the output you listen on.";
+      ["speed", "fold", "spin", "sway"].forEach(function (id) {
+        document.getElementById(id).addEventListener("input", readSettings);
       });
-      if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
-        navigator.mediaDevices.addEventListener("devicechange", refreshDevices);
-      }
+      readSettings();
     }
 
     async function start() {
@@ -875,6 +636,71 @@
       });
       sprite.filters = [foldFilter];
 
+      // Menu chrome is drawn on the same Pixi stage as the fold.
+      // The preview is the Three.js corridor, folded again in miniature.
+      var menuUi = new PIXI.Container();
+      menuUi.visible = false;
+      var menuPanel = new PIXI.Graphics();
+      var menuPreview = new PIXI.Sprite(sceneTex);
+      var menuRings = new PIXI.Graphics();
+      var previewFilter = new PIXI.Filter({
+        glProgram: PIXI.GlProgram.from({
+          vertex: pixiVert,
+          fragment: pixiFrag
+        }),
+        resources: {
+          meltUniforms: {
+            uFold: { value: 0.55, type: "f32" },
+            uMode: { value: 0, type: "f32" },
+            uAspect: { value: 2.4, type: "f32" }
+          }
+        }
+      });
+      menuPreview.filters = [previewFilter];
+      menuUi.addChild(menuPanel);
+      menuUi.addChild(menuPreview);
+      menuUi.addChild(menuRings);
+      pixi.stage.addChild(menuUi);
+
+      function drawMenu(viewW, viewH, tint, animT, burst) {
+        var menuEl = document.getElementById("menu");
+        var open = document.body.classList.contains("menu-on") && !document.documentElement.classList.contains("obs");
+        menuUi.visible = open;
+        if (!open) return;
+        var rect = menuEl.getBoundingClientRect();
+        var x = rect.left;
+        var y = rect.top;
+        var w = rect.width;
+        var h = rect.height;
+        var col = ((tint[0] * 255) << 16) | ((tint[1] * 255) << 8) | (tint[2] * 255);
+        menuPanel.clear();
+        menuPanel.roundRect(x, y, w, h, 10);
+        menuPanel.fill({ color: 0x05070c, alpha: 0.78 });
+        menuPanel.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 10);
+        menuPanel.stroke({ width: 1.5, color: col, alpha: 0.9 });
+        menuPanel.roundRect(x + 5, y + 5, w - 10, h - 10, 7);
+        menuPanel.stroke({ width: 1, color: col, alpha: 0.28 });
+        var px = x + 12;
+        var py = y + 34;
+        var pw = w - 24;
+        var ph = 78;
+        menuPreview.x = px;
+        menuPreview.y = py;
+        menuPreview.width = pw;
+        menuPreview.height = ph;
+        previewFilter.resources.meltUniforms.uniforms.uFold = 0.35 + 0.5 * burst;
+        previewFilter.resources.meltUniforms.uniforms.uMode = Math.floor(animT / PHASE) % 2;
+        menuRings.clear();
+        var cx = x + w * 0.5;
+        var cy = py + ph * 0.5;
+        menuRings.circle(cx, cy, 18 + Math.sin(animT * 1.7) * 2);
+        menuRings.stroke({ width: 1.2, color: col, alpha: 0.85 });
+        menuRings.circle(cx, cy, 28 + Math.cos(animT * 1.1) * 2);
+        menuRings.stroke({ width: 1, color: col, alpha: 0.4 });
+        void viewW;
+        void viewH;
+      }
+
       var lastW = 0;
       var lastH = 0;
       function fillCanvas(canvas) {
@@ -907,49 +733,31 @@
         foldFilter.resources.meltUniforms.uniforms.uAspect = w / h;
       }
 
-      var startMs = performance.now();
-      var lastMs = startMs;
+      var lastMs = performance.now();
+      var animTime = 0;
       var travel = 0;
-      var wallScroll = 0;
       var lastMorphKey = "";
 
       function frame(now) {
         try {
           var dt = clamp((now - lastMs) / 1000, 0, 0.05);
           lastMs = now;
-          // rAF timestamps can sit slightly before performance.now(), so wrap
-          // into 0..LOOP. A negative time would make the phase index -1.
-          var t = ((now - startMs) / 1000) % LOOP;
+          var pace = speedFromSlider(settings.speed);
+          // Accumulate scaled time so a speed change does not jump the pose.
+          animTime += dt * pace;
+          var t = animTime % LOOP;
           if (t < 0) t += LOOP;
           var z = t / PHASE;
           var id = Math.floor(z) % PHASES;
           var next = (id + 1) % PHASES;
           var age = z - Math.floor(z);
           var morph = morphAmount(age);
-          var burst = burstAmount(age);
+          var burst = burstAmount(age) * settings.fold;
           var look = PHASE_LOOK[id];
           var lookNext = PHASE_LOOK[next];
           var mixLook = morph;
-
-          var nowSec = (now - startMs) / 1000;
-          if (nowSec < 0) nowSec = 0;
-          var heard = audioOn && readAudio(nowSec);
-          if (!heard) tickInternal(nowSec);
-          else {
-            // Fill a missed kick so the ratios keep moving between onsets.
-            if (nowSec - nextBeatAt > 1.5) nextBeatAt = nowSec;
-            if (nowSec >= nextBeatAt + 0.18) {
-              fireBeat();
-              nextBeatAt += beatInterval;
-            }
-            if (nowSec - nextWallAt > 1.5) nextWallAt = nowSec;
-            while (nowSec >= nextWallAt) {
-              fireWall();
-              nextWallAt += beatInterval * 2 / 3;
-            }
-          }
-          decayHits(dt);
-          setSpeaker(heard && !document.documentElement.classList.contains("obs"));
+          var spin = settings.spin;
+          var sway = settings.sway;
 
           var morphKey = id + ":" + morph.toFixed(3);
           if (morphKey !== lastMorphKey) {
@@ -979,15 +787,12 @@
           data.hoopMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
           data.wallMat.uniforms.uWall.value.setRGB(wall[0], wall[1], wall[2]);
           data.wallMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
-          // Wall time only moves forward. Beat steps speed the scroll; they do not snap it.
-          wallScroll += dt * (0.37 + 0.55 * hitWall);
-          data.wallMat.uniforms.uTime.value = wallScroll;
+          data.wallMat.uniforms.uTime.value = t * 0.37;
           data.wallMat.uniforms.uPattern.value = id;
           data.wallMat.uniforms.uPatternNext.value = next;
           data.wallMat.uniforms.uMix.value = morph;
 
-          travel += dt * SPEED * (1 + 0.06 * Math.sin(t * 0.7) + 0.1 * hitTravel);
-          hoopTurn += dt * 1.4 * hitHoop;
+          travel += dt * pace * SPEED * (1 + 0.06 * Math.sin(t * 0.7));
           var span = SLICES * GAP;
           var slices = data.slices;
           for (var s = 0; s < slices.length; s++) {
@@ -995,36 +800,36 @@
             slice.position.z = -4 - s * GAP + (travel % span);
             // Recycle while the slice is still in front of the camera.
             if (slice.position.z > -2.2) slice.position.z -= span;
-            slice.rotation.z = t * 0.11 + s * 0.09;
+            slice.rotation.z = t * 0.11 * spin + s * 0.09;
 
             var inner = slice.getObjectByName("inner");
             var outer = slice.getObjectByName("outer");
             var hoop = slice.getObjectByName("hoop");
-            inner.rotation.z = t * 0.53 + s * 0.2;
-            outer.rotation.z = -t * 0.31 - s * 0.14;
-            hoop.rotation.z = t * 0.23 + s * 0.05 + hoopTurn;
-            hoop.rotation.x = Math.sin(t * 0.41 + s) * 0.08;
+            inner.rotation.z = t * 0.53 * spin + s * 0.2;
+            outer.rotation.z = -t * 0.31 * spin - s * 0.14;
+            hoop.rotation.z = t * 0.23 * spin + s * 0.05;
+            hoop.rotation.x = Math.sin(t * 0.41 + s) * 0.08 * spin;
 
-            var pulseA = 1 + 0.07 * Math.sin(t * 2.3 + s) + 0.05 * hitInner;
-            var pulseB = 1 + 0.06 * Math.sin(t * 3.7 + s * 0.5) + 0.05 * hitOuter;
+            var pulseA = 1 + 0.07 * Math.sin(t * 2.3 + s);
+            var pulseB = 1 + 0.06 * Math.sin(t * 3.7 + s * 0.5);
             inner.scale.setScalar(pulseA);
             outer.scale.setScalar(pulseB);
 
             for (var k = 0; k < inner.children.length; k++) {
-              inner.children[k].rotation.x = t * 0.89 + k;
-              inner.children[k].rotation.y = t * 0.64 + s;
+              inner.children[k].rotation.x = t * 0.89 * spin + k;
+              inner.children[k].rotation.y = t * 0.64 * spin + s;
             }
             for (var m = 0; m < outer.children.length; m++) {
-              outer.children[m].rotation.x = -t * 0.58 + m;
-              outer.children[m].rotation.y = t * 0.77 + s;
+              outer.children[m].rotation.x = -t * 0.58 * spin + m;
+              outer.children[m].rotation.y = t * 0.77 * spin + s;
             }
           }
 
-          camera.position.x = Math.sin(t * 0.29) * 0.2;
-          camera.position.y = Math.cos(t * 0.43) * 0.15;
+          camera.position.x = Math.sin(t * 0.29) * 0.2 * sway;
+          camera.position.y = Math.cos(t * 0.43) * 0.15 * sway;
           camera.lookAt(
-            Math.sin(t * 0.17) * 0.3,
-            Math.cos(t * 0.23) * 0.2,
+            Math.sin(t * 0.17) * 0.3 * sway,
+            Math.cos(t * 0.23) * 0.2 * sway,
             -10
           );
 
@@ -1035,6 +840,7 @@
           var uniforms = foldFilter.resources.meltUniforms.uniforms;
           uniforms.uFold = burst;
           uniforms.uMode = id % 2;
+          drawMenu(lastW, lastH, tint, t, burst);
         } catch (err) {
           showError(err && err.message ? err.message : err);
         }

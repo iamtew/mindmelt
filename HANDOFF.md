@@ -8,7 +8,7 @@ Mind Melt is a catalog of looping animations in the browser. The docs landing pa
 
 ## Current state
 
-Docs site, manual, spec, and Justfile are in place. Catalog melts on the landing page: `docs/between-veils/` (WebGL1 shader, no library) and `docs/folded-rush/` (Three.js corridor, PixiJS fold, ink settings menu, loopback beat clock). `docs/vitruvian-man/` (Three.js body, PixiJS sheet) is work-in-progress: the page stays at `vitruvian-man/`, and the landing page leaves it off the Melts list. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. Tabler outline icons used by the folded-rush menu are in `docs/vendor/tabler-icons/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
+Docs site, manual, spec, and Justfile are in place. Catalog melts on the landing page: `docs/between-veils/` (WebGL1 shader, no library) and `docs/folded-rush/` (Three.js corridor, PixiJS fold, settings menu, internal speed clock). `docs/vitruvian-man/` (Three.js body, PixiJS sheet) is work-in-progress: the page stays at `vitruvian-man/`, and the landing page leaves it off the Melts list. Three.js r188 is in `docs/vendor/three/`. PixiJS 8.24.0 is in `docs/vendor/pixi/`. Tabler outline icons used by the folded-rush menu are in `docs/vendor/tabler-icons/`. The manual uses marked 15.0.12 in `docs/vendor/marked/`. `.cursor/rules/melt.mdc` is the checklist for adding a melt.
 
 ## Next
 
@@ -170,38 +170,34 @@ Rejected. Do not bring these back:
 - Controls, a manual page, a package manifest, or a CDN.
 - Building `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold` as part of this item.
 
-## folded-rush-music
+## folded-rush-settings
 
-Built. Live check failed, then fixed. Live check unconfirmed.
+Built. Live check unconfirmed.
 
-`docs/folded-rush/` is already on the Melts list and live-checked. This item adds a settings menu and a music clock to that melt. It does not change the corridor picture.
+`docs/folded-rush/` is already on the Melts list and live-checked. This item adds a settings menu and a global speed clock to that melt. Audio sync is out. A browser page cannot hear a playback device, and Meat Bag rejected that path.
 
-**A small ink menu, a loopback beat clock, and polyrhythmic hits on the rush.**
+**A Pixi settings panel, an internal clock, and sliders that change the rush.**
 
-- Meat Bag opens `http://localhost:8000/folded-rush/`. The melt still loops by itself. The cog is visible in the corner from the start so it can be clicked. Clicking the cog or double-clicking the background opens the menu. Close with the menu close icon. In an OBS browser source the cog, speaker, and menu stay hidden.
-- The cog sits in the bottom right, about `1.5rem`, blended into the melt with `mix-blend-mode: overlay`. When beats are heard, a speaker icon sits next to the cog. When nothing is heard, the speaker stays off.
-- The menu is a thin ink panel: near-black, hairline border, no blur, Tabler icons, quiet type. It does not copy the Sesh Helpers glass look.
-- First controls are audio only: on/off, and a picker of output devices, plus a loopback input when one exists. No BPM slider, no copy-URL buttons, and no extra look controls in this pass.
-- The page lists output devices and opens a capture device with getUserMedia. It does not use getDisplayMedia or a screen-share dialog. A loopback input such as Stereo Mix or Virtual Audio Cable is what the browser can open for that output. The page does not keep a microphone open. The browser asks for permission on a click.
-- When beats are heard, travel and the inner ring hit every beat, the outer ring hits every other beat, hoops turn every third beat, and the wall pattern steps on a 3-against-2 count so it lands with the beat every six beats. Camera sway stays slow and off the beat. Phase morph and the fold burst stay on the 12-second clock.
-- When nothing is heard, the same ratios follow an internal 120bpm clock.
-- Vendor Tabler icons under `docs/vendor/tabler-icons/` with the license beside the copy. Load them from that path. The trap is a CDN script, the Sesh Helpers glass menu, chrome left visible on the default OBS URL, a core of extra settings, every part hitting the same beat, a microphone-only default, or a second server.
+- Meat Bag opens `http://localhost:8000/folded-rush/`. The melt still loops by itself. The cog is visible in the corner from the start so it can be clicked. Clicking the cog or double-clicking the background opens the menu. Close with the menu close icon. In an OBS browser source the cog and menu stay hidden.
+- The cog sits in the bottom right, about `1.5rem`, blended into the melt with `mix-blend-mode: overlay`.
+- The menu is drawn on the Pixi stage: a dark panel, phase-colored rings, and a folded preview of the Three.js corridor. HTML sliders sit on that panel.
+- Speed is a bipolar slider centered on 120bpm. Full left is 60bpm. Full right is 210bpm. The slow half moves at 1x. The fast half moves at 1.5x. Speed scales the whole animation clock. A change accumulates time, so the pose does not jump.
+- Fold, spin, and sway scale the fold burst, the ring and solid turns, and the camera sway. Defaults keep the original look.
+- The page does not capture audio, list audio devices, or open a permission prompt.
+- Tabler `settings.svg` and `x.svg` stay in `docs/vendor/tabler-icons/`. The trap is a CDN script, chrome left visible on the default OBS URL, audio capture, a speed change that resets the clock, or a second server.
 
-**Files:** `docs/folded-rush/index.html` (menu, audio clock, beat ratios). `docs/vendor/tabler-icons/` plus that library's license. Not `docs/index.html`. Not `spec/spec.md`. Not `docs/md/`. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vitruvian-man/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
+**Files:** `docs/folded-rush/index.html` (menu, speed clock, look sliders). Not `docs/index.html`. Not `spec/spec.md`. Not `docs/md/`. Not `docs/css/site.css`, `docs/js/manual.js`, or `docs/manual.html`. Not `docs/between-veils/`. Not `docs/vitruvian-man/`. Not `leave-the-body`, `astral-current`, `world-skins`, or `the-threshold`.
 
-**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and confirm the overlay-blended cog is visible in the bottom right. Click it to open the ink menu. Turn audio on, allow a loopback device, and play music: the speaker appears, and travel, rings, hoops, and wall hit on the locked ratios. Stop the music: the speaker goes off and the 120bpm clock keeps those ratios. Confirm Tabler loads from `docs/vendor/`, not a CDN. Do not start a second server.
+**Tests:** No test suite. With `just docs` already running, load `http://localhost:8000/folded-rush/` and confirm the overlay-blended cog is visible in the bottom right. Click it to open the menu. Confirm the preview shows the corridor. Move speed to the left, center, and right: the labels read 60, 120, and 210, and the rush slows or speeds without a jump. Move fold to 0: the burst stays off. Confirm Tabler loads from `docs/vendor/`, not a CDN. Do not start a second server.
 
-Live check: open `http://localhost:8000/folded-rush/`, confirm the overlay cog is visible and clickable, open the menu, then play music through loopback and watch the speaker plus the offset beat hits.
+Live check: open `http://localhost:8000/folded-rush/`, confirm the overlay cog is visible and clickable, open the menu, and move speed, fold, spin, and sway while watching the rush.
 
 Rejected. Do not bring these back:
 
-- The Sesh Helpers glass menu, Better VCR title type, or cyan accent chrome.
+- Audio capture, an output-device picker, a microphone prompt, or a screen-share dialog.
 - A microphone-only default, or reading the OBS mixer.
 - Chrome visible in an OBS browser source.
 - Hiding the cog on the local page.
-- A first-pass BPM slider, copy-URL buttons, or a pile of look controls.
-- Every moving part hitting the same beat.
-- Driving phase morph or the fold burst from the beat in this pass.
 - A CDN script, a manual page, a package manifest, or a second server.
 
 ## Session notes
@@ -222,3 +218,4 @@ Rejected. Do not bring these back:
 - 2026-12-31: Meat Bag said the picture was super zoomed and the browser listed microphones again. A canvas buffer smaller than the window was being stretched. Resize now keeps the buffer matched to the displayed canvas, and Pixi is nudged if it skips that resize. Audio on no longer calls getUserMedia with no device, which opened the microphone picker. The menu lists outputs. File: `docs/folded-rush/index.html`. Trap: a 300x150 buffer stretched to the window, and unlockDevices() calling getUserMedia({audio:true}).
 - 2026-12-31: Meat Bag said clicking audio did nothing and the device list never appeared. `fillDevices` hid the list when `enumerateDevices` returned outputs with an empty `deviceId`. The list now always renders. File: `docs/folded-rush/index.html`. Trap: hiding `#devices` when the filtered list is empty.
 - 2026-12-31: Meat Bag saw only `output 1` and asked why the page cannot listen to audio-output devices. Edge hides device labels until media permission is granted. The menu now asks for that permission, then lists `audiooutput` names. `getUserMedia` and Web Audio still cannot capture an `audiooutput` device. File: `docs/folded-rush/index.html`. Trap: treating a blank `audiooutput` label as the device name.
+- 2026-12-31: Meat Bag dropped audio sync. A page cannot hear Speakers, and the retries wasted the session. `folded-rush-music` is now `folded-rush-settings`. Audio capture, the device list, and the beat hits are gone. The menu draws a Pixi panel and a folded preview of the Three.js corridor. Speed is bipolar around 120bpm: left 60, right 210. Fold, spin, and sway change the rush. File: `docs/folded-rush/index.html`. Trap: resetting animation time when speed changes, and leaving the old audio permission prompt in the menu. Live check still open: move the sliders and watch the rush.
