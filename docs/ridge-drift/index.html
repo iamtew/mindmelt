@@ -318,6 +318,16 @@
         <output id="peaks-out">1.00</output>
       </div>
     </div>
+    <div class="range-control">
+      <div>
+        <label class="range-label" for="clouds" tabindex="0" data-tip="How strongly the neon cloud grid shows in the sky. 0 turns the clouds off. 1.00 is the default.">clouds</label>
+        <input id="clouds" type="range" min="0" max="200" value="100" step="1">
+      </div>
+      <div class="range-meta">
+        <button class="reset" type="button" data-reset="clouds" aria-label="Reset clouds" title="Reset clouds"><span class="icon" aria-hidden="true"></span></button>
+        <output id="clouds-out">1.00</output>
+      </div>
+    </div>
     <button id="reset-all" type="button" title="Reset all controls">
       <span class="icon" aria-hidden="true"></span>
       reset all
@@ -337,6 +347,9 @@
     // in patches so the river is not a hard stripe field. The river
     // uses the splash color so it reads apart from the land.
     // A hard bank line separates water from land.
+    // The sky carries a neon geometric grid. Cell shape morphs with
+    // the look, and the grid bunches and stretches into cloud masses.
+    // One cloud type rides each neon look. The grid pulses on the beat.
     // The land scrolls toward the camera. Travel keeps climbing so the
     // noise field never jumps. A wrap would cut to a different ridge.
     // Hits stay continuous. Speed scales one clock.
@@ -579,31 +592,123 @@
       "}"
     ].join("\n");
 
+    // shape 0 square, 1 hex, 2 triangle. One cloud type per neon look.
+    var CLOUD_LOOK = [
+      { shape: 0, bunch: 1.35, stretchX: 3.1, stretchY: 0.48, scale: 6.2, cover: 0.5 },
+      { shape: 1, bunch: 2.3, stretchX: 1.0, stretchY: 1.08, scale: 7.0, cover: 0.54 },
+      { shape: 2, bunch: 0.95, stretchX: 2.4, stretchY: 0.38, scale: 5.6, cover: 0.46 },
+      { shape: 2, bunch: 1.85, stretchX: 1.12, stretchY: 1.12, scale: 9.4, cover: 0.52 },
+      { shape: 1, bunch: 1.4, stretchX: 2.6, stretchY: 0.46, scale: 6.6, cover: 0.5 }
+    ];
+
+    function mixCloud(a, b, t) {
+      return {
+        bunch: a.bunch + (b.bunch - a.bunch) * t,
+        stretchX: a.stretchX + (b.stretchX - a.stretchX) * t,
+        stretchY: a.stretchY + (b.stretchY - a.stretchY) * t,
+        scale: a.scale + (b.scale - a.scale) * t,
+        cover: a.cover + (b.cover - a.cover) * t
+      };
+    }
+
     var skyFrag = [
       "uniform vec3 uFog;",
       "uniform vec3 uTint;",
       "uniform float uKick;",
-      "varying vec2 vUv;",
+      "uniform float uTime;",
+      "uniform float uClouds;",
+      "uniform float uMix;",
+      "uniform float uShapeA;",
+      "uniform float uShapeB;",
+      "uniform float uBunch;",
+      "uniform float uStretchX;",
+      "uniform float uStretchY;",
+      "uniform float uScale;",
+      "uniform float uCover;",
+      "varying vec3 vDir;",
+      noiseGlsl,
+      "float lineDist(float x) {",
+      "  float f = fract(x);",
+      "  return min(f, 1.0 - f);",
+      "}",
+      "float squareLine(vec2 p) {",
+      "  vec2 d = vec2(lineDist(p.x), lineDist(p.y));",
+      "  return min(d.x, d.y);",
+      "}",
+      "float hexLine(vec2 p) {",
+      "  vec2 s = vec2(1.0, 1.7320508);",
+      "  vec2 a = mod(p, s) - 0.5 * s;",
+      "  vec2 b = mod(p - 0.5 * s, s) - 0.5 * s;",
+      "  vec2 gv = dot(a, a) < dot(b, b) ? a : b;",
+      "  vec2 q = abs(gv);",
+      "  float d = max(q.x * 0.8660254 + q.y * 0.5, q.y);",
+      "  return abs(d - 0.5);",
+      "}",
+      "float triLine(vec2 p) {",
+      "  vec2 p2 = vec2(0.5 * p.x + 0.8660254 * p.y, -0.8660254 * p.x + 0.5 * p.y);",
+      "  vec2 p3 = vec2(0.5 * p.x - 0.8660254 * p.y, 0.8660254 * p.x + 0.5 * p.y);",
+      "  return min(lineDist(p.y), min(lineDist(p2.y), lineDist(p3.y)));",
+      "}",
+      "float gridLine(float shape, vec2 p) {",
+      "  if (shape < 0.5) return squareLine(p);",
+      "  if (shape < 1.5) return hexLine(p);",
+      "  return triLine(p);",
+      "}",
       "void main() {",
-      "  float h = vUv.y;",
-      "  vec3 col = mix(uFog * 1.15, vec3(0.02, 0.02, 0.04), smoothstep(0.35, 1.0, h));",
+      "  vec3 dir = normalize(vDir);",
+      "  float h = dir.y * 0.5 + 0.5;",
+      "  vec3 col = mix(uFog * 1.15, vec3(0.02, 0.02, 0.04), smoothstep(0.42, 1.0, h));",
       "  col += uTint * (1.0 - h) * 0.08 * (0.7 + 0.3 * uKick);",
+      "  // Clouds sit above the horizon. The grid uses view direction so",
+      "  // it stays on the sky sphere while the camera flies.",
+      "  float skyMask = smoothstep(-0.04, 0.1, dir.y);",
+      "  // Azimuth and elevation keep the grid on the sky dome.",
+      "  // A 1/y plane stretches into streaks at the horizon.",
+      "  vec2 p = vec2(atan(dir.x, dir.z) * 2.4, dir.y * 4.2);",
+      "  p += vec2(uTime * 0.04, uTime * 0.018);",
+      "  float beat = 0.78 + 0.22 * uKick;",
+      "  float bunch = uBunch * (0.86 + 0.28 * uKick);",
+      "  vec2 warp = vec2(",
+      "    fbm(p * 0.28 + vec2(uTime * 0.05, 1.7)),",
+      "    fbm(p * 0.28 + vec2(4.2, -uTime * 0.04))",
+      "  );",
+      "  vec2 puff = vec2(",
+      "    fbm(p * 0.7 + vec2(2.2, uTime * 0.03)),",
+      "    fbm(p * 0.7 + vec2(-uTime * 0.025, 6.1))",
+      "  );",
+      "  p += (warp - 0.5) * bunch + (puff - 0.5) * bunch * 0.45;",
+      "  // Mass uses the unscaled sky so cloud blobs stay large.",
+      "  float mass = fbm(p * 0.42 + vec2(uTime * 0.02, 2.4));",
+      "  float sheet = fbm(vec2(p.x * 0.22, p.y * 0.55) + vec2(3.1, uTime * 0.015));",
+      "  float cloud = smoothstep(uCover, uCover + 0.12, mass * 0.58 + sheet * 0.42);",
+      "  cloud *= skyMask * clamp(uClouds, 0.0, 2.0);",
+      "  p.x *= uStretchX;",
+      "  p.y *= uStretchY;",
+      "  p *= uScale * (0.96 + 0.08 * uKick);",
+      "  float dA = gridLine(uShapeA, p);",
+      "  float dB = gridLine(uShapeB, p);",
+      "  float d = mix(dA, dB, uMix);",
+      "  float core = 1.0 - smoothstep(0.0, 0.045, d);",
+      "  float glow = 1.0 - smoothstep(0.0, 0.15, d);",
+      "  col += uTint * cloud * 0.1 * beat;",
+      "  col += uTint * glow * cloud * 0.55 * beat;",
+      "  col += mix(uTint, vec3(1.0), 0.32) * core * cloud * 1.25 * beat;",
       "  gl_FragColor = vec4(col, 1.0);",
       "}"
     ].join("\n");
 
     var skyVert = [
-      "varying vec2 vUv;",
+      "varying vec3 vDir;",
       "void main() {",
-      "  vUv = uv;",
+      "  vDir = position;",
       "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);",
       "}"
     ].join("\n");
 
     // Internal clock. Center speed is 120bpm, which is 1x.
     // The slow half of the slider moves at 1x. The fast half moves at 1.5x.
-    var settings = { speed: 0, glow: 1, ridges: 1, peaks: 1 };
-    var defaults = { speed: 0, glow: 100, ridges: 100, peaks: 100 };
+    var settings = { speed: 0, glow: 1, ridges: 1, peaks: 1, clouds: 1 };
+    var defaults = { speed: 0, glow: 100, ridges: 100, peaks: 100, clouds: 100 };
 
     function speedFromSlider(value) {
       var s = clamp(value / 100, -1, 1);
@@ -627,6 +732,13 @@
     if (Math.abs(valleyAtWorldZ(0, 0) - valleyCenter(28)) > 1e-9) {
       showError("valley follow check failed");
     }
+    // Cloud check: one type per look, and a mix at age 0 stays on look A.
+    if (CLOUD_LOOK.length !== PHASES) {
+      showError("cloud look check failed");
+    }
+    if (mixCloud(CLOUD_LOOK[0], CLOUD_LOOK[1], 0).scale !== CLOUD_LOOK[0].scale) {
+      showError("cloud mix check failed");
+    }
 
     function paintRange(el) {
       var min = Number(el.min);
@@ -640,11 +752,13 @@
       settings.glow = Number(document.getElementById("glow").value) / 100;
       settings.ridges = Number(document.getElementById("ridges").value) / 100;
       settings.peaks = Number(document.getElementById("peaks").value) / 100;
+      settings.clouds = Number(document.getElementById("clouds").value) / 100;
       document.getElementById("speed-out").textContent = String(bpmFromSlider(settings.speed));
       document.getElementById("glow-out").textContent = settings.glow.toFixed(2);
       document.getElementById("ridges-out").textContent = settings.ridges.toFixed(2);
       document.getElementById("peaks-out").textContent = settings.peaks.toFixed(2);
-      ["speed", "glow", "ridges", "peaks"].forEach(function (id) {
+      document.getElementById("clouds-out").textContent = settings.clouds.toFixed(2);
+      ["speed", "glow", "ridges", "peaks", "clouds"].forEach(function (id) {
         paintRange(document.getElementById(id));
       });
     }
@@ -666,7 +780,7 @@
       canvas.addEventListener("dblclick", onDblClick);
       cog.addEventListener("click", openMenu);
       close.addEventListener("click", closeMenu);
-      ["speed", "glow", "ridges", "peaks"].forEach(function (id) {
+      ["speed", "glow", "ridges", "peaks", "clouds"].forEach(function (id) {
         document.getElementById(id).addEventListener("input", readSettings);
       });
       document.querySelectorAll("[data-reset]").forEach(function (button) {
@@ -765,7 +879,17 @@
         uniforms: {
           uFog: { value: new THREE.Color(look0.fog[0], look0.fog[1], look0.fog[2]) },
           uTint: { value: new THREE.Color(look0.tint[0], look0.tint[1], look0.tint[2]) },
-          uKick: { value: 0 }
+          uKick: { value: 0 },
+          uTime: { value: 0 },
+          uClouds: { value: 1 },
+          uMix: { value: 0 },
+          uShapeA: { value: CLOUD_LOOK[0].shape },
+          uShapeB: { value: CLOUD_LOOK[1].shape },
+          uBunch: { value: CLOUD_LOOK[0].bunch },
+          uStretchX: { value: CLOUD_LOOK[0].stretchX },
+          uStretchY: { value: CLOUD_LOOK[0].stretchY },
+          uScale: { value: CLOUD_LOOK[0].scale },
+          uCover: { value: CLOUD_LOOK[0].cover }
         },
         vertexShader: skyVert,
         fragmentShader: skyFrag,
@@ -842,6 +966,17 @@
           skyMat.uniforms.uFog.value.setRGB(fog[0], fog[1], fog[2]);
           skyMat.uniforms.uTint.value.setRGB(tint[0], tint[1], tint[2]);
           skyMat.uniforms.uKick.value = kick;
+          skyMat.uniforms.uTime.value = animTime;
+          skyMat.uniforms.uClouds.value = settings.clouds;
+          skyMat.uniforms.uMix.value = mixLook;
+          skyMat.uniforms.uShapeA.value = CLOUD_LOOK[id].shape;
+          skyMat.uniforms.uShapeB.value = CLOUD_LOOK[next].shape;
+          var cloud = mixCloud(CLOUD_LOOK[id], CLOUD_LOOK[next], mixLook);
+          skyMat.uniforms.uBunch.value = cloud.bunch;
+          skyMat.uniforms.uStretchX.value = cloud.stretchX;
+          skyMat.uniforms.uStretchY.value = cloud.stretchY;
+          skyMat.uniforms.uScale.value = cloud.scale;
+          skyMat.uniforms.uCover.value = cloud.cover;
 
           camera.position.y = 7.15 + (bounce - 0.5) * 0.18 + kick * 0.07;
           // Stay near the valley centerline. The small drift is the
