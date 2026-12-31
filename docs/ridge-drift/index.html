@@ -896,7 +896,7 @@
       var scene = new THREE.Scene();
       scene.background = new THREE.Color("#05040a");
       var camera = new THREE.PerspectiveCamera(62, 1, 0.1, 90);
-      camera.position.set(0, 7.4, 0);
+      camera.position.set(0, 4.85, 0);
 
       var look0 = PHASE_LOOK[0];
       var terrainMat = new THREE.ShaderMaterial({
@@ -1024,7 +1024,8 @@
           skyMat.uniforms.uScale.value = cloud.scale;
           skyMat.uniforms.uCover.value = cloud.cover;
 
-          camera.position.y = 7.15 + (bounce - 0.5) * 0.18 + kick * 0.07;
+          // Lower flyover. Stay above the valley floor and the river.
+          camera.position.y = 4.85 + (bounce - 0.5) * 0.18 + kick * 0.07;
           // Stay near the valley centerline. The small drift is the
           // same loose sway as before, now riding the snake.
           var valleyHere = valleyAtWorldZ(0, travel);
