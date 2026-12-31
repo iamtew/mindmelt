@@ -320,7 +320,7 @@
     </div>
     <div class="range-control">
       <div>
-        <label class="range-label" for="clouds" tabindex="0" data-tip="How strongly the neon cloud grid shows in the sky. 0 turns the clouds off. 1.00 is the default.">clouds</label>
+        <label class="range-label" for="clouds" tabindex="0" data-tip="How strongly the pale cloud grid shows in the sky. 0 turns the clouds off. 1.00 is the default.">clouds</label>
         <input id="clouds" type="range" min="0" max="200" value="100" step="1">
       </div>
       <div class="range-meta">
@@ -347,10 +347,11 @@
     // in patches so the river is not a hard stripe field. The river
     // uses the splash color so it reads apart from the land.
     // A hard bank line separates water from land.
-    // The sky carries a neon geometric grid on a flat cloud plane.
+    // The sky carries a pale geometric grid on a flat cloud plane.
     // Cell shape morphs with the look, and the grid bunches and
-    // stretches into cloud masses. One cloud type rides each neon
-    // look. The grid pulses on the beat.
+    // stretches into broken cloud masses. One cloud type rides each
+    // neon look. The grid pulses on the beat. Clouds stay pale so
+    // they read apart from the land.
     // The land scrolls toward the camera. Travel keeps climbing so the
     // noise field never jumps. A wrap would cut to a different ridge.
     // Hits stay continuous. Speed scales one clock.
@@ -595,11 +596,11 @@
 
     // shape 0 square, 1 hex, 2 triangle. One cloud type per neon look.
     var CLOUD_LOOK = [
-      { shape: 0, bunch: 0.85, stretchX: 1.7, stretchY: 0.9, scale: 1.15, cover: 0.42 },
-      { shape: 1, bunch: 1.35, stretchX: 1.0, stretchY: 1.0, scale: 1.3, cover: 0.46 },
-      { shape: 2, bunch: 0.65, stretchX: 1.55, stretchY: 0.85, scale: 1.1, cover: 0.4 },
-      { shape: 2, bunch: 1.15, stretchX: 1.05, stretchY: 1.05, scale: 1.7, cover: 0.44 },
-      { shape: 1, bunch: 0.9, stretchX: 1.65, stretchY: 0.88, scale: 1.2, cover: 0.42 }
+      { shape: 0, bunch: 1.05, stretchX: 1.7, stretchY: 0.9, scale: 1.15, cover: 0.46 },
+      { shape: 1, bunch: 1.55, stretchX: 1.0, stretchY: 1.0, scale: 1.3, cover: 0.5 },
+      { shape: 2, bunch: 0.85, stretchX: 1.55, stretchY: 0.85, scale: 1.1, cover: 0.44 },
+      { shape: 2, bunch: 1.35, stretchX: 1.05, stretchY: 1.05, scale: 1.7, cover: 0.48 },
+      { shape: 1, bunch: 1.1, stretchX: 1.65, stretchY: 0.88, scale: 1.2, cover: 0.46 }
     ];
 
     function mixCloud(a, b, t) {
@@ -668,7 +669,7 @@
       "  vec2 p = dir.xz / max(up, 0.06) * 1.8;",
       "  p += vec2(uTime * 0.04, uTime * 0.018);",
       "  float beat = 0.78 + 0.22 * uKick;",
-      "  float bunch = uBunch * (0.7 + 0.22 * uKick);",
+      "  float bunch = uBunch * (0.82 + 0.24 * uKick);",
       "  vec2 warp = vec2(",
       "    fbm(p * 0.12 + vec2(uTime * 0.05, 1.7)),",
       "    fbm(p * 0.12 + vec2(4.2, -uTime * 0.04))",
@@ -678,11 +679,12 @@
       "    fbm(p * 0.28 + vec2(-uTime * 0.025, 6.1))",
       "  );",
       "  p += (warp - 0.5) * bunch + (puff - 0.5) * bunch * 0.45;",
-      "  // Large masses on the unscaled plane so the grid stays connected",
-      "  // inside a cloud, with open sky between masses.",
-      "  float mass = fbm(p * 0.035 + vec2(uTime * 0.02, 2.4));",
-      "  float sheet = fbm(p * 0.02 + vec2(3.1, uTime * 0.015));",
-      "  float cloud = smoothstep(uCover, uCover + 0.24, mass * 0.58 + sheet * 0.42);",
+      "  // Break the plane into cloud masses, with open sky between them.",
+      "  float mass = fbm(p * 0.18 + vec2(uTime * 0.02, 2.4));",
+      "  float sheet = fbm(p * 0.1 + vec2(3.1, uTime * 0.015));",
+      "  float hole = fbm(p * 0.32 + vec2(5.4, -uTime * 0.012));",
+      "  float cloud = smoothstep(uCover, uCover + 0.12, mass * 0.55 + sheet * 0.45);",
+      "  cloud *= smoothstep(0.28, 0.48, hole);",
       "  cloud *= skyMask * clamp(uClouds, 0.0, 2.0);",
       "  p.x *= uStretchX;",
       "  p.y *= uStretchY;",
@@ -696,9 +698,11 @@
       "  float core = 1.0 - smoothstep(0.0, max(0.03, w * 1.5), d);",
       "  float glow = 1.0 - smoothstep(0.0, max(0.08, w * 3.6), d);",
       "  cloud *= 1.0 - smoothstep(0.32, 0.9, w);",
-      "  col += uTint * cloud * 0.1 * beat;",
-      "  col += uTint * glow * cloud * 0.55 * beat;",
-      "  col += mix(uTint, vec3(1.0), 0.18) * core * cloud * 1.2 * beat;",
+      "  // Pale cloud light. The land keeps the neon tint.",
+      "  vec3 cloudCol = vec3(0.86, 0.88, 0.92);",
+      "  col += cloudCol * cloud * 0.1 * beat;",
+      "  col += cloudCol * glow * cloud * 0.55 * beat;",
+      "  col += mix(cloudCol, vec3(1.0), 0.4) * core * cloud * 1.2 * beat;",
       "  gl_FragColor = vec4(col, 1.0);",
       "}"
     ].join("\n");
